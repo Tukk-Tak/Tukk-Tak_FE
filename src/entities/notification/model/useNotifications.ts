@@ -3,6 +3,7 @@ import { ApiError, isUnauthorizedError, toApiError } from '@/shared/lib/apiClien
 import { fetchHasUnreadNotification, getNotifications } from '../api/getNotifications';
 import { deleteNotifications, markNotificationRead } from '../api/updateNotifications';
 import type { NotificationData } from '../types';
+import { useNotificationStream } from './useNotificationStream';
 
 // 목록을 불러온 기록. request는 이 기록을 만든 요청 번호이고, 지금 요청 번호와 같을 때만 "이번에 받은 결과"이다.
 // items는 마지막으로 성공해서 받은 목록이다. 이번 조회가 실패해도(message가 있어도) 지우지 않는다.
@@ -37,26 +38,45 @@ export function useNotifications() {
    const [loaded, setLoaded] = useState<Loaded | null>(null);
    // 목록을 받기 전의 "읽지 않은 알림이 있는지" (GET /notification/exists)
    const [existsUnread, setExistsUnread] = useState(false);
+   // 실시간으로 새 알림이 온 뒤 아직 드롭다운을 열었다 닫지 않았는지. 목록에 반영되기 전에도(목록을 받는 중이었거나 아직 열지 않았을 때) 점이 뜨게 한다.
+   // 드롭다운을 닫을 때(읽음 처리) 풀린다. 열 때마다 목록을 다시 받으므로 그때 새 알림이 목록에 들어온다.
+   const [pendingUnread, setPendingUnread] = useState(false);
    // 같은 알림의 삭제 요청이 두 번 가지 않게 하는 동기 가드
    const deletingRef = useRef(new Set<string>());
    // 이 화면에서 읽음으로 바꾼 알림 id. 읽음 처리 전에 시작된 목록 응답이 늦게 도착해도 읽은 알림이 다시 신규로 보이지 않게,
    // 목록을 저장할 때 이 id는 읽음으로 덮어쓴다. (한 번 읽은 알림은 다시 읽지 않음이 되지 않는다.)
    const readIdsRef = useRef(new Set<string>());
 
-   useEffect(() => {
-      let ignore = false;
-
-      // 점만 정하는 확인이라, 실패해도 알리지 않고 점을 띄우지 않는다.
+   // 읽지 않은 알림이 있는지 서버에 물어 점의 기준을 맞춘다. 점만 정하는 확인이라, 실패해도 알리지 않고 그대로 둔다.
+   const checkExists = useCallback(() => {
       fetchHasUnreadNotification()
-         .then((value) => {
-            if (!ignore) setExistsUnread(value);
-         })
+         .then((value) => setExistsUnread(value))
          .catch(() => undefined);
-
-      return () => {
-         ignore = true;
-      };
    }, []);
+
+   useEffect(() => {
+      checkExists();
+   }, [checkExists]);
+
+   // 실시간으로 새 알림이 오면 점을 켜고, 목록을 이미 받아 두었다면 맨 앞에 붙인다. (같은 알림이 두 번 들어가지 않게 id로 거른다.)
+   // 목록을 아직 받지 않았다면 점만 켠다. 열 때 받는 목록에 이 알림이 들어 있다.
+   const handleStreamed = useCallback((item: NotificationData) => {
+      if (item.isNew) setPendingUnread(true);
+      setLoaded((prev) =>
+         prev?.items && !prev.items.some((existing) => existing.id === item.id)
+            ? { ...prev, items: [item, ...prev.items] }
+            : prev,
+      );
+   }, []);
+
+   // 실시간 연결이 끊겼다가 다시 맺어지면, 끊긴 동안 놓친 알림을 보충한다.
+   // 읽지 않은 알림이 있는지 다시 확인하고, 목록을 이미 한 번 받아 둔 적이 있으면 목록도 다시 받는다.
+   const handleResync = useCallback(() => {
+      checkExists();
+      setRequest((count) => (count > 0 ? count + 1 : count));
+   }, [checkExists]);
+
+   useNotificationStream({ onNotification: handleStreamed, onResync: handleResync });
 
    useEffect(() => {
       if (request === 0) return;
@@ -98,7 +118,7 @@ export function useNotifications() {
    // 목록을 한 번이라도 받았으면 목록 기준이고, 아니면 exists 결과로 정한다.
    const hasList = loaded?.items != null;
    const unreadCount = hasList ? items.filter((item) => item.isNew).length : null;
-   const hasUnread = hasList ? (unreadCount ?? 0) > 0 : existsUnread;
+   const hasUnread = (hasList ? (unreadCount ?? 0) > 0 : existsUnread) || pendingUnread;
 
    // 목록을 (다시) 받는다. 드롭다운을 열 때와 "다시 시도"에서 쓴다.
    const refresh = useCallback(() => setRequest((count) => count + 1), []);
@@ -159,6 +179,9 @@ export function useNotifications() {
    // 읽지 않은 알림을 모두 읽음으로 바꾼다. 화면은 바로 바꾸고, 서버는 하나씩만 읽음 처리를 받으므로 읽지 않은 것마다 요청을 보낸다.
    // 요청이 실패해도 사용자에게 알리지 않는다. (읽음으로 기록해 둔 것을 풀어서, 다음에 불러올 때 다시 신규로 보일 뿐이다.)
    const markAllRead = useCallback(() => {
+      // 드롭다운을 닫는 것이 "새 알림을 봤다"는 뜻이다. (열 때 목록을 새로 받으므로 그 알림은 목록에 들어 있다.)
+      setPendingUnread(false);
+
       const unreadIds = items.filter((item) => item.isNew).map((item) => item.id);
       if (unreadIds.length === 0) return;
 
