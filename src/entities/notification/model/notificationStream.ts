@@ -10,13 +10,13 @@ import { readSse, type SseMessage } from '@/shared/lib/sse';
 // 연결 주소. (Notion 명세에는 /notification/sse/connect로 적혀 있지만, 실제로 동작하는 Postman 요청은 /notification/connect이다.)
 const CONNECT_PATH = '/notification/connect';
 
-// 서버가 연결 유효시간(30분)이 지나 닫으면 곧바로 다시 맺는다.
+// 연결이 충분히 오래 유지된 뒤에 닫히면(서버의 연결 유효시간 30분 만료 등) 곧바로 다시 맺는다.
 const RECONNECT_AFTER_CLOSE_MS = 1000;
-// 연결이 실패하면 간격을 늘려 가며 다시 시도한다. (2초, 4초, 8초 … 최대 30초)
+// 연결이 실패하거나 열리자마자 닫히면 간격을 늘려 가며 다시 시도한다. (2초, 4초, 8초 … 최대 30초)
 const RETRY_MIN_MS = 2000;
 const RETRY_MAX_MS = 30_000;
-// 연결이 이 시간 이상 유지된 뒤에 끊긴 것은 연속 실패로 세지 않는다.
-// (응답 헤더만 받고 곧바로 끊기는 연결이 매번 실패 횟수를 0으로 되돌려, 재시도 간격이 늘지 않는 것을 막는다.)
+// 연결이 이 시간 이상 유지된 뒤에 닫힌 것만 "안정적인 연결"로 보고 실패 횟수를 되돌린다.
+// 정상 종료인지 오류인지는 따지지 않는다. (응답 헤더만 받고 곧바로 닫는 연결이 실패 횟수를 되돌려 재시도 간격이 늘지 않는 것을 막는다.)
 const STABLE_CONNECTION_MS = 10_000;
 
 type EventHandler = (data: string) => void;
@@ -72,7 +72,6 @@ async function run(signal: AbortSignal) {
    let needsResync = true;
 
    while (!signal.aborted) {
-      let waitMs = RECONNECT_AFTER_CLOSE_MS;
       let openedAt = 0;
 
       try {
@@ -84,10 +83,6 @@ async function run(signal: AbortSignal) {
          needsResync = false;
 
          await readSse(res.body, dispatch);
-
-         // 서버가 연결을 정상적으로 닫았다. 다시 맺는 사이에 온 알림이 있을 수 있어서 보충한다.
-         failures = 0;
-         needsResync = true;
       } catch (error) {
          if (signal.aborted) return;
          // 로그인이 풀렸거나(401) 권한이 없거나(403) 서버 주소가 없으면 다시 시도해도 같다.
@@ -97,9 +92,21 @@ async function run(signal: AbortSignal) {
          ) {
             return;
          }
+      }
 
-         needsResync = true;
-         if (openedAt > 0 && Date.now() - openedAt >= STABLE_CONNECTION_MS) failures = 0;
+      // 서버가 연결을 닫았든(정상 종료) 오류로 끊겼든 여기부터는 같다.
+      // 다시 맺는 사이에 온 알림이 있을 수 있어서, 다시 맺어지면 보충한다.
+      needsResync = true;
+
+      // 다시 맺기까지의 간격은 "연결이 얼마나 유지됐는가"로 정한다.
+      // - 충분히 오래 유지됐다면(서버가 연결 유효시간 30분이 지나 닫는 일반적인 경우) 실패로 세지 않고 곧바로 다시 맺는다.
+      // - 열리자마자 닫히거나 연결 자체가 실패하면 연속 실패로 세고 간격을 늘린다.
+      //   (정상 종료여도 곧바로 닫히는 서버·프록시에서 1초마다 다시 맺고 보충 조회를 반복하지 않게 한다.)
+      const stable = openedAt > 0 && Date.now() - openedAt >= STABLE_CONNECTION_MS;
+      let waitMs = RECONNECT_AFTER_CLOSE_MS;
+      if (stable) {
+         failures = 0;
+      } else {
          failures += 1;
          waitMs = Math.min(RETRY_MIN_MS * 2 ** (failures - 1), RETRY_MAX_MS);
       }
