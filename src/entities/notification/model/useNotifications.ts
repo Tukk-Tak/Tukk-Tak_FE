@@ -3,7 +3,7 @@ import { ApiError, isUnauthorizedError, toApiError } from '@/shared/lib/apiClien
 import { fetchHasUnreadNotification, getNotifications } from '../api/getNotifications';
 import { deleteNotifications, markNotificationRead } from '../api/updateNotifications';
 import type { NotificationData } from '../types';
-import { useNotificationStream } from './useNotificationStream';
+import { useNotificationEvent, useNotificationResync } from './useNotificationEvent';
 
 // 목록을 불러온 기록. request는 이 기록을 만든 요청 번호이고, 지금 요청 번호와 같을 때만 "이번에 받은 결과"이다.
 // items는 마지막으로 성공해서 받은 목록이다. 이번 조회가 실패해도(message가 있어도) 지우지 않는다.
@@ -46,11 +46,20 @@ export function useNotifications() {
    // 이 화면에서 읽음으로 바꾼 알림 id. 읽음 처리 전에 시작된 목록 응답이 늦게 도착해도 읽은 알림이 다시 신규로 보이지 않게,
    // 목록을 저장할 때 이 id는 읽음으로 덮어쓴다. (한 번 읽은 알림은 다시 읽지 않음이 되지 않는다.)
    const readIdsRef = useRef(new Set<string>());
+   // 이 화면에서 지운 알림 id. 지우기 전에 시작된 목록 응답이 늦게 도착해도 지운 알림이 다시 나타나지 않게, 목록을 저장할 때 이 id는 뺀다.
+   // (지우기에 실패해 되살릴 때는 여기서도 뺀다.)
+   const removedIdsRef = useRef(new Set<string>());
+   // "읽지 않은 알림이 있는지" 확인 요청의 번호. 확인이 겹쳤을 때 가장 마지막 요청의 결과만 반영한다.
+   const existsRequestRef = useRef(0);
 
    // 읽지 않은 알림이 있는지 서버에 물어 점의 기준을 맞춘다. 점만 정하는 확인이라, 실패해도 알리지 않고 그대로 둔다.
+   // 먼저 보낸 확인의 응답이 늦게 도착해서, 나중에 보낸 확인의 결과를 덮어쓰지 않게 한다.
    const checkExists = useCallback(() => {
+      const requestNumber = ++existsRequestRef.current;
       fetchHasUnreadNotification()
-         .then((value) => setExistsUnread(value))
+         .then((value) => {
+            if (requestNumber === existsRequestRef.current) setExistsUnread(value);
+         })
          .catch(() => undefined);
    }, []);
 
@@ -58,25 +67,24 @@ export function useNotifications() {
       checkExists();
    }, [checkExists]);
 
-   // 실시간으로 새 알림이 오면 점을 켜고, 목록을 이미 받아 두었다면 맨 앞에 붙인다. (같은 알림이 두 번 들어가지 않게 id로 거른다.)
-   // 목록을 아직 받지 않았다면 점만 켠다. 열 때 받는 목록에 이 알림이 들어 있다.
-   const handleStreamed = useCallback((item: NotificationData) => {
-      if (item.isNew) setPendingUnread(true);
-      setLoaded((prev) =>
-         prev?.items && !prev.items.some((existing) => existing.id === item.id)
-            ? { ...prev, items: [item, ...prev.items] }
-            : prev,
-      );
+   // 실시간 이벤트를 받으면 점을 켜고, 목록을 이미 연 적이 있으면 서버에서 목록을 다시 받는다.
+   // 이벤트는 "새 알림이 왔다"는 신호로만 쓰고 내용은 쓰지 않는다. (내용은 권한이 적용된 조회 API로 받는다. 백엔드와 합의한 방식이다.)
+   // 새로 받는 요청이 이전 요청을 대신하므로, 조회 중에 온 알림이 이전 응답에 가려 사라지지 않는다.
+   // 목록을 아직 연 적이 없으면 점만 켜고, 열 때 받는 목록에 이 알림이 들어 있다.
+   const handleNewNotification = useCallback(() => {
+      setPendingUnread(true);
+      setRequest((count) => (count > 0 ? count + 1 : count));
    }, []);
 
-   // 실시간 연결이 끊겼다가 다시 맺어지면, 끊긴 동안 놓친 알림을 보충한다.
-   // 읽지 않은 알림이 있는지 다시 확인하고, 목록을 이미 한 번 받아 둔 적이 있으면 목록도 다시 받는다.
+   // 실시간 연결이 (처음 또는 끊겼다가) 맺어지면, 맺어지기 전에 놓친 알림을 보충한다.
+   // 읽지 않은 알림이 있는지 다시 확인하고, 목록을 이미 연 적이 있으면 목록도 다시 받는다.
    const handleResync = useCallback(() => {
       checkExists();
       setRequest((count) => (count > 0 ? count + 1 : count));
    }, [checkExists]);
 
-   useNotificationStream({ onNotification: handleStreamed, onResync: handleResync });
+   useNotificationEvent('notification', handleNewNotification);
+   useNotificationResync(handleResync);
 
    useEffect(() => {
       if (request === 0) return;
@@ -85,9 +93,12 @@ export function useNotifications() {
       getNotifications()
          .then((received) => {
             if (ignore) return;
-            const items = received.map((item) =>
-               item.isNew && readIdsRef.current.has(item.id) ? { ...item, isNew: false } : item,
-            );
+            // 응답을 받기 전에 이 화면에서 지운 알림은 빼고, 읽음으로 바꾼 알림은 읽음으로 덮어쓴다.
+            const items = received
+               .filter((item) => !removedIdsRef.current.has(item.id))
+               .map((item) =>
+                  item.isNew && readIdsRef.current.has(item.id) ? { ...item, isNew: false } : item,
+               );
             setLoaded({ request, items, message: null });
          })
          .catch((error: unknown) => {
@@ -130,6 +141,7 @@ export function useNotifications() {
          if (!target || deletingRef.current.has(id)) return null;
 
          deletingRef.current.add(id);
+         removedIdsRef.current.add(id);
          setLoaded((prev) =>
             prev?.items ? { ...prev, items: prev.items.filter((item) => item.id !== id) } : prev,
          );
@@ -141,6 +153,8 @@ export function useNotifications() {
             if (error instanceof ApiError && error.status === 404) {
                refresh();
             } else {
+               // 되살리는 알림은 이후 목록 응답에서도 빼지 않는다.
+               removedIdsRef.current.delete(id);
                // 삭제하는 사이에 목록을 다시 받아 이미 이 알림이 들어와 있으면 중복해서 되살리지 않는다.
                setLoaded((prev) =>
                   prev?.items && !prev.items.some((item) => item.id === target.id)
@@ -168,6 +182,8 @@ export function useNotifications() {
          return failureMessage(error);
       }
       const removed = new Set(ids);
+      // 지우기 전에 시작된 목록 응답이 늦게 도착해도 지운 알림이 되살아나지 않게 기록해 둔다.
+      for (const id of ids) removedIdsRef.current.add(id);
       setLoaded((prev) =>
          prev?.items
             ? { ...prev, items: prev.items.filter((item) => !removed.has(item.id)) }
