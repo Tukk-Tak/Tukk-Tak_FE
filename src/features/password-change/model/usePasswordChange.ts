@@ -24,6 +24,7 @@ function orderedRules(password: string): PasswordRuleResult[] {
 }
 
 // 서버가 돌려준 오류 중 입력 칸에 붙일 것(current, next)과 폼 아래에 보여 줄 것(form)
+// (화면이 직접 확인하는 오류는 여기에 저장하지 않고 현재 입력에서 계산한다. 입력이 바뀌면 오류도 따라서 사라지게 하려는 것이다.)
 interface PasswordChangeErrors {
    current?: string;
    next?: string;
@@ -52,13 +53,16 @@ export function usePasswordChange() {
    const rulesPassed = rules.every((rule) => rule.passed);
    const showRuleFailures = (nextTouched || submitted) && next !== '' && !rulesPassed;
    const confirmMismatch = (confirmTouched || submitted) && confirm !== '' && confirm !== next;
+   // 새 비밀번호가 현재와 같은지는 지금 입력에서 계산한다. (변경하기를 누른 뒤부터 알린다. 현재나 새 비밀번호를 고쳐 달라지면 바로 사라진다.)
+   const sameAsCurrent = submitted && next !== '' && next === current;
 
    const canSubmit = current !== '' && next !== '' && confirm !== '' && !pending;
 
    // 입력을 고치면 그 칸의 서버 오류(와 폼 아래 오류)는 지운다. 고친 값으로 다시 시도할 수 있게 한다.
+   // "새 비밀번호가 현재와 같다"는 서버 오류는 현재·새 비밀번호 두 값의 조합에 대한 것이라, 어느 쪽을 고쳐도 지운다.
    const handleCurrentChange = (value: string) => {
       setCurrent(value);
-      setErrors((prev) => ({ ...prev, current: undefined, form: undefined }));
+      setErrors((prev) => ({ ...prev, current: undefined, next: undefined, form: undefined }));
    };
    const handleNextChange = (value: string) => {
       setNext(value);
@@ -87,12 +91,8 @@ export function usePasswordChange() {
       if (!canSubmit) return;
 
       setSubmitted(true);
-      // 규칙을 못 지켰거나 확인과 다르면 요청하지 않는다. (오류 표시는 위의 계산값이 한다.)
-      if (!rulesPassed || next !== confirm) return;
-      if (next === current) {
-         setErrors({ next: SAME_AS_CURRENT_MESSAGE });
-         return;
-      }
+      // 규칙을 못 지켰거나, 확인과 다르거나, 현재와 같으면 요청하지 않는다. (오류 표시는 위의 계산값이 한다.)
+      if (!rulesPassed || next !== confirm || next === current) return;
       setErrors({});
 
       await run(async () => {
@@ -122,7 +122,7 @@ export function usePasswordChange() {
       rules,
       showRuleFailures,
       currentError: errors.current,
-      nextError: errors.next,
+      nextError: errors.next ?? (sameAsCurrent ? SAME_AS_CURRENT_MESSAGE : undefined),
       confirmError: confirmMismatch ? CONFIRM_MISMATCH_MESSAGE : undefined,
       formError: errors.form,
       canSubmit,
