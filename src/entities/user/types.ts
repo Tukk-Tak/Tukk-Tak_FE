@@ -9,3 +9,20 @@ export interface User {
 }
 
 export type AuthProvider = 'LOCAL' | 'GOOGLE';
+
+// 마이페이지 회원 정보 화면이 보여 주는 내 정보. 세션의 User보다 많은 값을 담아서, 그 화면에서만 따로 불러온다.
+// (비밀번호는 서버가 주지 않는다.)
+export interface MemberProfile {
+   email: string;
+   authProvider: AuthProvider;
+   name: string;
+   nickname: string;
+   // 서버가 주는 그대로. 숫자만("01000000001")일 수 있어서 보여 줄 때 하이픈을 맞춘다.
+   phone: string;
+   // 등록하지 않았으면 null이다.
+   businessPhone: string | null;
+   address: string | null;
+   // 개인정보 수집·이용에 동의한 시각(ISO). 응답에는 AI 사용에 동의한 시각이 따로 없다.
+   privacyAgreedAt: string | null;
+   aiUsageAgreed: boolean;
+}

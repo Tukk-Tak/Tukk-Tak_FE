@@ -10,6 +10,10 @@ export const CREATE_WITH_AI_PATH = '/create?start=ai';
 
 export const LOGIN_PATH = '/login';
 
+// 마이페이지 회원 정보 수정. 회원 정보 조회 화면의 "정보 수정" 버튼이 이 주소로 보낸다.
+// TODO: 수정 화면은 다음 작업에서 만든다. 그때까지는 이동해도 화면이 없다.
+export const PROFILE_EDIT_PATH = '/mypage/profile/edit';
+
 // 비밀번호 재설정. 로그인 화면의 "비밀번호를 잊으셨나요?"가 이 주소로 보낸다.
 export const FIND_PASSWORD_PATH = '/find-password';
 
