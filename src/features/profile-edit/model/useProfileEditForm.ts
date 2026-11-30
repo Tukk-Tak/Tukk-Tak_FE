@@ -7,7 +7,7 @@ import { useNicknameCheck } from '@/entities/user/model/useNicknameCheck';
 import type { MemberProfile } from '@/entities/user/types';
 import { PROFILE_PATH } from '@/shared/config/routes';
 import { isUnauthorizedError, toApiError } from '@/shared/lib/apiClient';
-import { getAccessToken } from '@/shared/lib/authToken';
+import { getAccessToken, isSameAccount } from '@/shared/lib/authToken';
 import {
    formatPhone,
    isValidMobilePhone,
@@ -159,7 +159,8 @@ export function useProfileEditForm(profile: MemberProfile) {
             });
 
             // 응답을 기다리는 사이 다른 계정으로 바뀌었다면, 이 응답은 그 계정의 것이 아니므로 세션·안내·이동 모두 하지 않는다.
-            if (getAccessToken() !== tokenAtStart) return;
+            // (토큰 문자열은 재발급으로 바뀔 수 있으므로 같은 회원의 토큰인지로 비교한다.)
+            if (!isSameAccount(getAccessToken(), tokenAtStart)) return;
 
             // 세션의 사용자 이름을 새 닉네임으로 바꿔 헤더·사이드바에 바로 보이게 한다.
             updateUser({ nickname: result.nickname });

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { signOut } from '@/entities/user/model/sessionStore';
 import { LOGIN_PATH } from '@/shared/config/routes';
 import { isUnauthorizedError, toApiError } from '@/shared/lib/apiClient';
-import { getAccessToken } from '@/shared/lib/authToken';
+import { getAccessToken, isSameAccount } from '@/shared/lib/authToken';
 import { checkPasswordRules, type PasswordRuleResult } from '@/shared/lib/passwordRules';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 import { useToast } from '@/shared/ui/toastContext';
@@ -115,7 +115,8 @@ export function usePasswordChange() {
          // (직접 정리하므로 "시간이 지나서 로그아웃됐어요" 안내는 뜨지 않는다.)
          toast.show(PASSWORD_CHANGED_MESSAGE, { tone: 'success' });
          // 응답을 기다리는 사이 다른 탭에서 새로 로그인했다면, 그 새 로그인은 무효화되지 않았으므로 지우지 않는다.
-         if (getAccessToken() !== tokenAtStart) return;
+         // (토큰 문자열은 재발급으로 바뀔 수 있으므로 같은 회원의 토큰인지로 비교한다.)
+         if (!isSameAccount(getAccessToken(), tokenAtStart)) return;
          void signOut();
          router.replace(LOGIN_PATH);
       });

@@ -1,4 +1,4 @@
-import { getAccessToken } from './authToken';
+import { getAccessToken, isSameAccount, replaceAccessToken } from './authToken';
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
@@ -100,26 +100,109 @@ function toFailure(status: number, body: ApiEnvelope<unknown> | null): ApiError 
    return new ApiError('UNKNOWN', '요청 처리 중 오류가 발생했어요', status);
 }
 
+// 토큰 재발급 POST /auth/refresh (리프레시 쿠키 + Authorization에 지금 액세스 토큰)
+// 서버가 액세스 토큰을 거절(401)했을 때, 로그인을 이어 갈 수 있는지 시도하는 용도다. 성공하면 새 토큰이 지금 토큰을 대신한다.
+const REFRESH_PATH = '/auth/refresh';
+// 탭이 여러 개일 때 재발급을 한 탭씩만 하게 하는 잠금 이름. (서버가 쓴 리프레시 토큰을 바로 무효화하는 방식이어도 겹쳐 실패하지 않게)
+const REFRESH_LOCK = 'ttukttak:token-refresh';
+
+// 진행 중인 재발급. 요청 여러 개가 동시에 401을 받아도 재발급은 한 번만 보내고 모두 같은 결과를 기다린다.
+let refreshing: Promise<string | null> | null = null;
+
+function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+   // (locks.request의 타입은 콜백이 Promise를 돌려줘도 한 겹 더 감싸 있어서 바로 맞지 않는다. 실제로는 콜백이 돌려준 Promise 결과 그대로다.)
+   return locks ? (locks.request(REFRESH_LOCK, task) as unknown as Promise<T>) : task();
+}
+
+// 새 토큰을 받아 저장하고 돌려준다. 다시 요청해도 되는 토큰이 없으면 null이다.
+// 실패하면 ApiError를 던진다. (서버의 401 세 가지: 쿠키 없음 AUTH-MISSING-REFRESH-TOKEN, 만료·변조 AUTH-INVALID-REFRESH-TOKEN, 탈퇴 AUTH-WITHDRAWN-MEMBER)
+async function requestNewToken(staleToken: string): Promise<string | null> {
+   // 잠금을 기다리는 사이 다른 탭(또는 다른 요청)이 이미 새 토큰으로 바꿨다면 그 토큰을 쓴다. (재발급을 또 보내지 않는다.)
+   // 그 사이 로그아웃했거나 다른 계정으로 로그인했다면, 이 요청은 더 이어 갈 수 없다.
+   const alreadyChanged = (): string | null | undefined => {
+      const current = getAccessToken();
+      if (current === staleToken) return undefined;
+      return isSameAccount(current, staleToken) ? current : null;
+   };
+   const changedBefore = alreadyChanged();
+   if (changedBefore !== undefined) return changedBefore;
+
+   let res: Response;
+   try {
+      res = await fetch(apiUrl(REFRESH_PATH), {
+         method: 'POST',
+         headers: { Authorization: `Bearer ${staleToken}` },
+         credentials: 'include',
+      });
+   } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+   }
+
+   const body = parseEnvelope<{ accessToken?: unknown }>(await res.text());
+   if (!res.ok) throw toFailure(res.status, body);
+
+   const newToken = body?.data?.accessToken;
+   if (typeof newToken !== 'string' || !newToken) {
+      throw new ApiError('UNKNOWN', '요청 처리 중 오류가 발생했어요', res.status);
+   }
+
+   // 응답을 기다리는 사이 로그아웃하거나 다른 계정으로 바뀌었다면 새 토큰을 저장하지 않는다. (로그아웃한 로그인을 되살리지 않는다.)
+   const changedAfter = alreadyChanged();
+   if (changedAfter !== undefined) return changedAfter;
+
+   replaceAccessToken(newToken);
+   return newToken;
+}
+
+// 토큰을 붙인 요청이 401을 받았을 때 호출한다. 다시 보내도 되는 새 토큰을 돌려주고, 이어 갈 수 없으면 null이다.
+// - null이면 호출한 쪽이 처음의 401을 기존대로 처리한다. (로그아웃과 만료 안내. 그 사이 로그인이 바뀌었다면 알아서 무시된다.)
+// - 재발급 자체가 401(쿠키 없음·만료·탈퇴)이면 로그인을 이어 갈 수 없으므로 null이다.
+// - 네트워크 오류나 서버 오류는 로그인이 끝났다는 뜻이 아니므로 그대로 던진다. (로그아웃하지 않는다.)
+async function renewAfterUnauthorized(sentToken: string): Promise<string | null> {
+   refreshing ??= runExclusive(() => requestNewToken(sentToken)).finally(() => {
+      refreshing = null;
+   });
+   try {
+      return await refreshing;
+   } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return null;
+      throw error;
+   }
+}
+
 // 일반 요청. 성공하면 공통 모양의 data를 돌려준다. 로그인 토큰이 있으면 Authorization 헤더로 함께 보낸다.
+// 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 보낸다.
 export async function apiFetch<T>(
    path: string,
    { auth = true, withCredentials = false, ...init }: RequestInit & ApiRequestOptions = {},
 ): Promise<T> {
-   const token = auth ? getAccessToken() : null;
-   const headers = new Headers(init.headers);
-   if (token) headers.set('Authorization', `Bearer ${token}`);
+   let token = auth ? getAccessToken() : null;
 
-   let res: Response;
-   try {
-      res = await fetch(apiUrl(path), {
-         ...init,
-         headers,
-         credentials: withCredentials ? 'include' : init.credentials,
-      });
-   } catch (error) {
-      if (error instanceof ApiError) throw error;
-      // 네트워크 자체 실패는 백엔드 응답이 없으므로 프론트가 직접 메시지를 구성한다.
-      throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+   const send = async (sendToken: string | null): Promise<Response> => {
+      const headers = new Headers(init.headers);
+      if (sendToken) headers.set('Authorization', `Bearer ${sendToken}`);
+      try {
+         return await fetch(apiUrl(path), {
+            ...init,
+            headers,
+            credentials: withCredentials ? 'include' : init.credentials,
+         });
+      } catch (error) {
+         if (error instanceof ApiError) throw error;
+         // 네트워크 자체 실패는 백엔드 응답이 없으므로 프론트가 직접 메시지를 구성한다.
+         throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+      }
+   };
+
+   let res = await send(token);
+   if (res.status === 401 && token) {
+      const renewed = await renewAfterUnauthorized(token);
+      if (renewed) {
+         token = renewed;
+         res = await send(renewed);
+      }
    }
 
    const body = parseEnvelope<T>(await res.text());
@@ -140,16 +223,27 @@ export async function apiStream(
    path: string,
    { signal }: { signal?: AbortSignal } = {},
 ): Promise<Response> {
-   const token = getAccessToken();
-   const headers = new Headers({ Accept: 'text/event-stream' });
-   if (token) headers.set('Authorization', `Bearer ${token}`);
+   let token = getAccessToken();
 
-   let res: Response;
-   try {
-      res = await fetch(apiUrl(path), { headers, signal, cache: 'no-store' });
-   } catch (error) {
-      if (error instanceof ApiError || signal?.aborted) throw error;
-      throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+   const send = async (sendToken: string | null): Promise<Response> => {
+      const headers = new Headers({ Accept: 'text/event-stream' });
+      if (sendToken) headers.set('Authorization', `Bearer ${sendToken}`);
+      try {
+         return await fetch(apiUrl(path), { headers, signal, cache: 'no-store' });
+      } catch (error) {
+         if (error instanceof ApiError || signal?.aborted) throw error;
+         throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+      }
+   };
+
+   // 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 연결한다.
+   let res = await send(token);
+   if (res.status === 401 && token) {
+      const renewed = await renewAfterUnauthorized(token);
+      if (renewed) {
+         token = renewed;
+         res = await send(renewed);
+      }
    }
 
    if (!res.ok) {
@@ -170,23 +264,20 @@ interface UploadOptions extends ApiRequestOptions {
    signal?: AbortSignal;
 }
 
-// 파일이 들어 있는 multipart(FormData) 요청. fetch는 올리는 진행률을 알 수 없어서 XMLHttpRequest를 쓴다.
-// Content-Type은 브라우저가 경계값(boundary)과 함께 정하므로 직접 적지 않는다. 로그인 토큰은 apiFetch와 같은 방식으로 붙인다.
-export function apiUploadForm<T>(
-   path: string,
-   form: FormData,
-   { onProgress, signal, auth = true, withCredentials = false }: UploadOptions = {},
-): Promise<T> {
-   return new Promise<T>((resolve, reject) => {
-      let url: string;
-      try {
-         url = apiUrl(path);
-      } catch (error) {
-         reject(error);
-         return;
-      }
+// 파일 요청을 한 번 보낸 결과. 상태와 공통 모양으로 읽은 본문이다. (네트워크 오류·시간 초과·취소는 reject)
+interface UploadResponse<T> {
+   status: number;
+   body: ApiEnvelope<T> | null;
+}
 
-      const token = auth ? getAccessToken() : null;
+function sendForm<T>(
+   url: string,
+   form: FormData,
+   token: string | null,
+   withCredentials: boolean,
+   { onProgress, signal }: Pick<UploadOptions, 'onProgress' | 'signal'>,
+): Promise<UploadResponse<T>> {
+   return new Promise<UploadResponse<T>>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', url);
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -195,16 +286,7 @@ export function apiUploadForm<T>(
       xhr.upload.onprogress = (event) => {
          if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
       };
-      xhr.onload = () => {
-         const body = parseEnvelope<T>(xhr.responseText);
-         if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(body?.data as T);
-         } else {
-            const failure = toFailure(xhr.status, body);
-            failure.notified = notifyIfUnauthorized(xhr.status, token);
-            reject(failure);
-         }
-      };
+      xhr.onload = () => resolve({ status: xhr.status, body: parseEnvelope<T>(xhr.responseText) });
       xhr.onerror = () => reject(new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요'));
       // 서버가 연결만 받고 응답하지 않아도 "등록 중"에 영원히 머무르지 않게 한다. (사진이 커서 오래 걸리는 경우를 넉넉히 기다린다.)
       xhr.timeout = UPLOAD_TIMEOUT_MS;
@@ -222,4 +304,31 @@ export function apiUploadForm<T>(
 
       xhr.send(form);
    });
+}
+
+// 파일이 들어 있는 multipart(FormData) 요청. fetch는 올리는 진행률을 알 수 없어서 XMLHttpRequest를 쓴다.
+// Content-Type은 브라우저가 경계값(boundary)과 함께 정하므로 직접 적지 않는다. 로그인 토큰은 apiFetch와 같은 방식으로 붙인다.
+// 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 보낸다. (진행률은 다시 0부터 시작한다.)
+export async function apiUploadForm<T>(
+   path: string,
+   form: FormData,
+   { onProgress, signal, auth = true, withCredentials = false }: UploadOptions = {},
+): Promise<T> {
+   const url = apiUrl(path);
+   let token = auth ? getAccessToken() : null;
+
+   let res = await sendForm<T>(url, form, token, withCredentials, { onProgress, signal });
+   if (res.status === 401 && token) {
+      const renewed = await renewAfterUnauthorized(token);
+      if (renewed) {
+         token = renewed;
+         res = await sendForm<T>(url, form, renewed, withCredentials, { onProgress, signal });
+      }
+   }
+
+   if (res.status >= 200 && res.status < 300) return res.body?.data as T;
+
+   const failure = toFailure(res.status, res.body);
+   failure.notified = notifyIfUnauthorized(res.status, token);
+   throw failure;
 }

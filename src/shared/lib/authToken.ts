@@ -49,6 +49,51 @@ export function clearAccessToken() {
    }
 }
 
+// 토큰 재발급으로 받은 새 토큰을 지금 토큰이 있는 곳에 그대로 덮어쓴다.
+// saveAccessToken과 달리 "로그인 상태 유지" 선택을 다시 묻지 않는다. (localStorage에 있으면 계속 localStorage, sessionStorage에 있으면 계속 sessionStorage)
+export function replaceAccessToken(token: string) {
+   for (const storage of storages()) {
+      try {
+         if (!storage.getItem(ACCESS_TOKEN_KEY)) continue;
+         storage.setItem(ACCESS_TOKEN_KEY, token);
+         return;
+      } catch {
+         // 쓰지 못했다면 옛 토큰이 남아 계속 읽히지 않게 지우고, 아래 비상용 변수에 둔다.
+         try {
+            storage.removeItem(ACCESS_TOKEN_KEY);
+         } catch {
+            // 지울 수도 없으면 어쩔 수 없다.
+         }
+      }
+   }
+   // 저장소에 토큰이 없었다면 비상용 변수에 있던 토큰이므로 그 자리에서 바꾼다.
+   memoryToken = token;
+}
+
+// 토큰(JWT)의 sub(회원 ID). 읽을 수 없으면 null이다. 서명은 확인하지 않는다. (누구의 토큰인지 구분하는 용도일 뿐이다.)
+function getTokenSubject(token: string): string | null {
+   try {
+      const payload = token.split('.')[1];
+      if (!payload) return null;
+      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const json = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
+      const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+      return typeof sub === 'string' ? sub : null;
+   } catch {
+      return null;
+   }
+}
+
+// 두 토큰이 같은 회원의 것인지. 토큰은 재발급으로 문자열이 바뀌지만 회원은 그대로이므로, 문자열이 아니라 회원으로 비교한다.
+// "요청을 보낼 때의 로그인"과 "응답이 왔을 때의 로그인"이 같은 계정인지 가릴 때 쓴다. (그 사이 로그아웃하거나 다른 계정으로 로그인하면 다르다.)
+// 회원을 읽을 수 없는 토큰은 문자열이 같을 때만 같다고 본다.
+export function isSameAccount(a: string | null, b: string | null): boolean {
+   if (a === b) return true;
+   if (!a || !b) return false;
+   const subjectA = getTokenSubject(a);
+   return subjectA !== null && subjectA === getTokenSubject(b);
+}
+
 export function saveAccessToken(token: string, remember: boolean) {
    // 예전 토큰이 다른 저장소에 남아 있으면 그쪽이 먼저 읽힐 수 있으므로 먼저 지운다.
    clearAccessToken();
