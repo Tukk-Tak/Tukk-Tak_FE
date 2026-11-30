@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PROFILE_UPDATE_ERROR, updateMyProfile } from '@/entities/user/api/updateMyProfile';
 import { getNicknameError } from '@/entities/user/model/nickname';
 import { updateUser } from '@/entities/user/model/sessionStore';
@@ -7,6 +7,7 @@ import { useNicknameCheck } from '@/entities/user/model/useNicknameCheck';
 import type { MemberProfile } from '@/entities/user/types';
 import { PROFILE_PATH } from '@/shared/config/routes';
 import { isUnauthorizedError, toApiError } from '@/shared/lib/apiClient';
+import { getAccessToken } from '@/shared/lib/authToken';
 import {
    formatPhone,
    isValidMobilePhone,
@@ -54,6 +55,15 @@ export function useProfileEditForm(profile: MemberProfile) {
    const toast = useToast();
    const { run, pending } = useSingleFlight();
    const nicknameCheck = useNicknameCheck();
+
+   // 수정 화면이 아직 떠 있는지. (개발 모드에서 효과가 두 번 실행돼도 맞도록 켜고 끄는 쪽을 모두 효과 안에 둔다.)
+   const mountedRef = useRef(false);
+   useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+         mountedRef.current = false;
+      };
+   }, []);
 
    const [initial] = useState(() => initialValues(profile));
    const [values, setValues] = useState<ProfileEditValues>(initial);
@@ -131,24 +141,32 @@ export function useProfileEditForm(profile: MemberProfile) {
       if (!canSave) return;
       setFormError(undefined);
 
+      // 요청을 보낸 시점의 로그인 토큰. 응답이 늦게 왔을 때 그 사이 다른 계정으로 바뀌었는지 가려내는 데 쓴다.
+      const tokenAtStart = getAccessToken();
+
       await run(async () => {
          try {
             const result = await updateMyProfile({
                nickname: values.nickname,
                phone: formatPhone(values.phone),
                // 비운 선택 항목은 null로 보낸다. (빈 문자열은 전화번호 형식 오류가 될 수 있다.)
-               businessPhone: values.businessPhone.trim()
+               // 숫자가 하나도 없는 입력("-" 등)도 빈 값으로 본다.
+               businessPhone: onlyDigits(values.businessPhone)
                   ? formatPhone(values.businessPhone)
                   : null,
                address: values.address.trim() ? values.address.trim() : null,
                aiUsageAgreed: values.aiUsageAgreed,
             });
 
-            // 세션의 사용자 이름을 새 닉네임으로 바꿔 헤더·사이드바에 바로 보이게 하고, 조회 화면으로 돌아간다.
-            // (replace: 뒤로 가기가 이미 저장한 수정 화면으로 돌아오지 않게)
+            // 응답을 기다리는 사이 다른 계정으로 바뀌었다면, 이 응답은 그 계정의 것이 아니므로 세션·안내·이동 모두 하지 않는다.
+            if (getAccessToken() !== tokenAtStart) return;
+
+            // 세션의 사용자 이름을 새 닉네임으로 바꿔 헤더·사이드바에 바로 보이게 한다.
             updateUser({ nickname: result.nickname });
             toast.show(PROFILE_UPDATED_MESSAGE, { tone: 'success' });
-            router.replace(PROFILE_PATH);
+            // 조회 화면으로 돌아간다. 저장 중에 뒤로 가기·메뉴로 이미 화면을 떠났다면 그 선택을 존중해 이동하지 않는다.
+            // (replace: 뒤로 가기가 이미 저장한 수정 화면으로 돌아오지 않게)
+            if (mountedRef.current) router.replace(PROFILE_PATH);
          } catch (error) {
             // 로그인 시간이 지난 경우는 apiClient가 이미 안내했다.
             if (isUnauthorizedError(error)) return;

@@ -51,7 +51,7 @@ export function NicknameEditField({
                tone="brown"
                value={value}
                readOnly={readOnly}
-               invalid={rejected || showFormatError}
+               invalid={rejected || showFormatError || needsCheck}
                aria-describedby="nickname-message"
                className="min-w-0 flex-1"
                onChange={(event) => onChange(event.target.value)}

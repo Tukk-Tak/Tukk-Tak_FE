@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { useMyProfile } from '@/entities/user/model/useMyProfile';
 import type { MemberProfile } from '@/entities/user/types';
 import { PasswordChangePanel } from '@/features/password-change';
-import { formatDotDate, parseIsoDate } from '@/shared/lib/date';
 import { formatPhone } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/Button';
 import { ProfileSkeleton } from './ProfileSkeleton';
@@ -24,12 +23,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
    );
 }
 
-// "동의함 · 2026.09.20". 응답에는 AI 사용에 동의한 시각이 따로 없어서, 가입할 때 함께 동의한 개인정보 동의 시각을 쓴다.
-// TODO: 회원 정보 수정에서 AI 사용 동의를 바꿀 수 있게 되면, 서버가 바뀐 시각을 주는지 확인하고 그 값으로 바꾼다.
+// "동의함" / "동의 안 함". 응답에는 AI 사용에 동의한 시각이 없다.
+// (개인정보 동의 시각은 가입 때 값이라서, 나중에 AI 동의를 켠 회원에게는 틀린 날짜가 된다. 그래서 날짜는 보여 주지 않는다.)
+// TODO: 서버가 AI 동의 시각을 주면 "동의함 · 2026.09.20"처럼 날짜를 함께 보여 준다.
 function consentText(profile: MemberProfile): string {
-   if (!profile.aiUsageAgreed) return '동의 안 함';
-   const date = profile.privacyAgreedAt ? parseIsoDate(profile.privacyAgreedAt.slice(0, 10)) : null;
-   return date ? `동의함 · ${formatDotDate(date)}` : '동의함';
+   return profile.aiUsageAgreed ? '동의함' : '동의 안 함';
 }
 
 // 회원 정보 조회 화면의 "계정 정보" 카드. 이름, 이메일, 비밀번호, 전화번호, 주소, AI 이용 동의를 행으로 보여 준다.

@@ -141,6 +141,7 @@ export function ProfileEditForm({ profile }: { profile: MemberProfile }) {
             <ConsentRow id="ai-consent-title" title="AI 사용 동의">
                <Switch
                   checked={values.aiUsageAgreed}
+                  disabled={form.pending}
                   onChange={form.onConsentChange}
                   labelledBy="ai-consent-title"
                />

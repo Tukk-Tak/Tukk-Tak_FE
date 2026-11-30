@@ -45,8 +45,12 @@ export function consumeExpiredNotice(): boolean {
    return true;
 }
 
+// updateUser로 사용자 정보가 바뀔 때마다 올린다. 조회하는 동안 값이 바뀌었다면 그 조회 결과는 옛 값이다.
+let userVersion = 0;
+
 async function refresh() {
    const tokenAtStart = getAccessToken();
+   const userVersionAtStart = userVersion;
 
    let user: User | null;
    try {
@@ -61,6 +65,9 @@ async function refresh() {
    // - 토큰이 지워졌고 사용자도 없다면(조회 중 401·404로 정리됨): 비로그인 상태를 반영해야 하므로 버리지 않는다.
    const tokenNow = getAccessToken();
    if (tokenNow !== tokenAtStart && (tokenNow !== null || user)) return;
+
+   // 조회하는 동안 updateUser로 사용자 정보가 바뀌었다면 이 결과는 옛 값이므로 버린다.
+   if (userVersionAtStart !== userVersion) return;
 
    // 조회 중에 401로 만료 처리가 됐다면(토큰 정리와 함께 expired가 켜진 상태) 그 안내 표시를 지우지 않는다.
    setSession(
@@ -102,6 +109,7 @@ export function updateUser(patch: Partial<User>) {
 
    const next = { ...user, ...patch };
    updateMockSession(next);
+   userVersion += 1;
    setSession({ status: 'ready', user: next });
 }
 
