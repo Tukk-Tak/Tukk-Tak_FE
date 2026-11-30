@@ -1,8 +1,10 @@
+import { formatPhone, onlyDigits } from '@/shared/lib/phone';
 import type { StoreValues } from '../types';
 
 // 서버 검증 규칙이 확정되면 이 파일의 규칙만 맞춰서 바꾼다.
 
-export const onlyDigits = (value: string) => value.replace(/\D/g, '');
+// 전화번호 숫자 추출·포맷은 마이페이지 회원 정보와 함께 쓰므로 shared/lib/phone에 있다. (기존 import 경로가 그대로 동작하게 다시 내보낸다.)
+export { formatPhone, onlyDigits };
 
 // 이메일 형식 검사(isValidEmail)는 로그인과 함께 쓰므로 shared/lib에 있다.
 
@@ -17,21 +19,6 @@ export const isValidPhone = (value: string) => PHONE_PATTERN.test(onlyDigits(val
 
 // 입력하는 동안에는 숫자와 하이픈만 허용한다. (하이픈은 입력 칸을 벗어날 때 자리수에 맞게 넣는다.)
 export const sanitizePhoneInput = (value: string) => value.replace(/[^\d-]/g, '').slice(0, 13);
-
-// 입력 중에는 자리수가 정해지지 않아 하이픈 위치가 모호하므로, 완성된 번호일 때만 맞춰서 바꾼다.
-export function formatPhone(value: string) {
-   const digits = onlyDigits(value);
-   if (digits.length < 9) return value;
-
-   if (digits.startsWith('02')) {
-      return digits.length === 9
-         ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
-         : `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`;
-   }
-   return digits.length === 10
-      ? `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
-      : `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-}
 
 // ── 사업자 등록번호, 개업일자 ──
 // 사업자 등록번호: 000-00-00000
