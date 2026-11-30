@@ -1,24 +1,29 @@
-import { formatPhone, onlyDigits } from '@/shared/lib/phone';
+import { getNicknameError } from '@/entities/user/model/nickname';
+import {
+   formatPhone,
+   isValidMobilePhone,
+   isValidPhone,
+   onlyDigits,
+   sanitizePhoneInput,
+} from '@/shared/lib/phone';
 import type { StoreValues } from '../types';
 
 // 서버 검증 규칙이 확정되면 이 파일의 규칙만 맞춰서 바꾼다.
 
-// 전화번호 숫자 추출·포맷은 마이페이지 회원 정보와 함께 쓰므로 shared/lib/phone에 있다. (기존 import 경로가 그대로 동작하게 다시 내보낸다.)
-export { formatPhone, onlyDigits };
+// 전화번호 처리는 마이페이지 회원 정보와 함께 쓰므로 shared/lib/phone에, 닉네임 규칙은 entities/user에 있다.
+// (기존 import 경로가 그대로 동작하게 다시 내보낸다.)
+export {
+   formatPhone,
+   getNicknameError,
+   isValidMobilePhone,
+   isValidPhone,
+   onlyDigits,
+   sanitizePhoneInput,
+};
 
 // 이메일 형식 검사(isValidEmail)는 로그인과 함께 쓰므로 shared/lib에 있다.
 
 // 비밀번호 규칙은 재설정과 함께 쓰므로 shared/lib/passwordRules에 있다.
-
-// ── 전화번호 ──
-const MOBILE_PATTERN = /^01[016789]\d{7,8}$/;
-const PHONE_PATTERN = /^0\d{8,10}$/;
-
-export const isValidMobilePhone = (value: string) => MOBILE_PATTERN.test(onlyDigits(value));
-export const isValidPhone = (value: string) => PHONE_PATTERN.test(onlyDigits(value));
-
-// 입력하는 동안에는 숫자와 하이픈만 허용한다. (하이픈은 입력 칸을 벗어날 때 자리수에 맞게 넣는다.)
-export const sanitizePhoneInput = (value: string) => value.replace(/[^\d-]/g, '').slice(0, 13);
 
 // ── 사업자 등록번호, 개업일자 ──
 // 사업자 등록번호: 000-00-00000
@@ -50,23 +55,7 @@ export function isValidOpenDate(value: string) {
    return value >= '1900-01-01' && value <= todayString();
 }
 
-// ── 닉네임 / 사업장명 ──
-// 서버가 1자(예: "a")를 거절하므로 최소 길이를 둔다. 정확한 최소값은 명세에 없어 거절이 확실한 1자만 미리 막고,
-// 특수문자·자음만 같은 나머지 규칙은 중복확인 때 서버가 주는 메시지에 맡긴다.
-const NICKNAME_MIN_LENGTH = 2;
-const NICKNAME_MAX_LENGTH = 15;
-
-export function getNicknameError(nickname: string) {
-   if (!nickname.trim()) return '닉네임 / 사업장명을 입력해주세요';
-   if (
-      /\s/.test(nickname) ||
-      nickname.length < NICKNAME_MIN_LENGTH ||
-      nickname.length > NICKNAME_MAX_LENGTH
-   ) {
-      return `공백 없이 ${NICKNAME_MIN_LENGTH}자 이상 ${NICKNAME_MAX_LENGTH}자 이내로 입력해주세요`;
-   }
-   return undefined;
-}
+// 닉네임 / 사업장명 규칙(getNicknameError)은 마이페이지 회원 정보 수정과 함께 쓰므로 entities/user에 있다.
 
 // ── 2단계 입력값 전체 ──
 export type StoreErrors = Partial<Record<keyof StoreValues, string>>;
