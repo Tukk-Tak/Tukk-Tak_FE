@@ -131,6 +131,35 @@ export async function apiFetch<T>(
    return body?.data as T;
 }
 
+// 서버가 연결을 열어 둔 채 이벤트를 계속 흘려보내는 요청(SSE). 로그인 토큰을 헤더로 붙인다.
+// 브라우저의 EventSource는 Authorization 헤더를 보낼 수 없어서 fetch로 연다.
+// 연결에 성공하면 본문을 읽기 전의 Response를 돌려주고, 호출한 쪽이 body를 끝까지 읽는다. (읽는 일은 sse.ts의 readSse가 한다.)
+// 실패는 다른 요청과 같은 ApiError이고, 토큰을 붙였는데 401이면 전역 401 처리(로그아웃 안내)도 함께 한다.
+// 호출한 쪽이 signal로 취소하면 ApiError로 바꾸지 않고 그대로(AbortError) 던진다.
+export async function apiStream(
+   path: string,
+   { signal }: { signal?: AbortSignal } = {},
+): Promise<Response> {
+   const token = getAccessToken();
+   const headers = new Headers({ Accept: 'text/event-stream' });
+   if (token) headers.set('Authorization', `Bearer ${token}`);
+
+   let res: Response;
+   try {
+      res = await fetch(apiUrl(path), { headers, signal, cache: 'no-store' });
+   } catch (error) {
+      if (error instanceof ApiError || signal?.aborted) throw error;
+      throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
+   }
+
+   if (!res.ok) {
+      const failure = toFailure(res.status, parseEnvelope<unknown>(await res.text()));
+      failure.notified = notifyIfUnauthorized(res.status, token);
+      throw failure;
+   }
+   return res;
+}
+
 // 파일을 올리는 요청이 이 시간(2분) 안에 끝나지 않으면 실패로 본다.
 const UPLOAD_TIMEOUT_MS = 120_000;
 
