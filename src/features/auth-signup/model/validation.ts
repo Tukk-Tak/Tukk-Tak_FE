@@ -1,5 +1,10 @@
 import { getNicknameError } from '@/entities/user/model/nickname';
 import {
+   formatBusinessNumber,
+   isValidBusinessNumber,
+   isValidOpenDate,
+} from '@/shared/lib/businessNumber';
+import {
    formatPhone,
    isValidMobilePhone,
    isValidPhone,
@@ -13,9 +18,12 @@ import type { StoreValues } from '../types';
 // 전화번호 처리는 마이페이지 회원 정보와 함께 쓰므로 shared/lib/phone에, 닉네임 규칙은 entities/user에 있다.
 // (기존 import 경로가 그대로 동작하게 다시 내보낸다.)
 export {
+   formatBusinessNumber,
    formatPhone,
    getNicknameError,
+   isValidBusinessNumber,
    isValidMobilePhone,
+   isValidOpenDate,
    isValidPhone,
    onlyDigits,
    sanitizePhoneInput,
@@ -26,34 +34,7 @@ export {
 // 비밀번호 규칙은 재설정과 함께 쓰므로 shared/lib/passwordRules에 있다.
 
 // ── 사업자 등록번호, 개업일자 ──
-// 사업자 등록번호: 000-00-00000
-export function formatBusinessNumber(value: string) {
-   const digits = onlyDigits(value).slice(0, 10);
-   return [digits.slice(0, 3), digits.slice(3, 5), digits.slice(5)].filter(Boolean).join('-');
-}
-
-export const isValidBusinessNumber = (value: string) => onlyDigits(value).length === 10;
-
-function todayString() {
-   const now = new Date();
-   const month = String(now.getMonth() + 1).padStart(2, '0');
-   const day = String(now.getDate()).padStart(2, '0');
-   return `${now.getFullYear()}-${month}-${day}`;
-}
-
-export function isValidOpenDate(value: string) {
-   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-
-   const date = new Date(`${value}T00:00:00`);
-   if (Number.isNaN(date.getTime())) return false;
-   // Date는 2023-02-30 같은 날짜를 3월 2일로 자동 보정하므로, 입력한 연·월·일과 같은지 다시 확인한다.
-   const [year, month, day] = value.split('-').map(Number);
-   if (date.getFullYear() !== year || date.getMonth() + 1 !== month || date.getDate() !== day) {
-      return false;
-   }
-   // 같은 형식의 문자열은 사전순 비교가 곧 날짜순 비교다. 미래 날짜는 개업일자가 될 수 없다.
-   return value >= '1900-01-01' && value <= todayString();
-}
+// 형식 처리는 마이페이지 사업자 인증과 함께 쓰므로 shared/lib/businessNumber에 있다. (위에서 다시 내보낸다.)
 
 // 닉네임 / 사업장명 규칙(getNicknameError)은 마이페이지 회원 정보 수정과 함께 쓰므로 entities/user에 있다.
 

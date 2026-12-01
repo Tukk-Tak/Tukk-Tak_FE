@@ -25,4 +25,17 @@ export interface MemberProfile {
    // 개인정보 수집·이용에 동의한 시각(ISO). 응답에는 AI 사용에 동의한 시각이 따로 없다.
    privacyAgreedAt: string | null;
    aiUsageAgreed: boolean;
+   // 인증한 사업자 정보. 사업자 인증을 한 적이 없으면 null이다.
+   business: MemberBusiness | null;
+}
+
+// 인증을 마친 사업자 정보. 사업자 인증 API의 응답과 내 정보 조회의 business가 같은 모양이다.
+export interface MemberBusiness {
+   // 숫자 10자리("1234567890"). 하이픈은 보여 줄 때 붙인다.
+   businessNumber: string;
+   // 'YYYY-MM-DD'
+   openDate: string | null;
+   ceoName: string | null;
+   // 인증한 시각(ISO)
+   verifiedAt: string | null;
 }
