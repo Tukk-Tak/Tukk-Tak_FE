@@ -1,5 +1,5 @@
 import { ApiError, apiFetch } from '@/shared/lib/apiClient';
-import { clearAccessToken, getAccessToken } from '@/shared/lib/authToken';
+import { clearAccessToken, getAccessToken, isSameAccount } from '@/shared/lib/authToken';
 import type { AuthProvider, User } from '../types';
 import { clearMockSession, readMockSession, updateMockSession } from './mockSession';
 
@@ -58,7 +58,8 @@ export async function getMe(): Promise<User | null> {
    const token = getAccessToken();
    if (!token) return readMockSession();
 
-   const isStillCurrent = () => getAccessToken() === token;
+   // 조회 중에 토큰이 재발급으로 바뀌었어도 같은 회원이면 지금 로그인이다.
+   const isStillCurrent = () => isSameAccount(getAccessToken(), token);
 
    try {
       const user = await fetchMe();

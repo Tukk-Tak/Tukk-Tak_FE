@@ -6,10 +6,10 @@ import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { FormField } from '@/shared/ui/FormField';
 import { Input } from '@/shared/ui/Input';
+import { ReadOnlyField } from '@/shared/ui/ReadOnlyField';
 import { Switch } from '@/shared/ui/Switch';
 import { ADDRESS_MAX_LENGTH, useProfileEditForm } from '../model/useProfileEditForm';
 import { NicknameEditField } from './NicknameEditField';
-import { ReadOnlyField } from './ReadOnlyField';
 
 const CARD_CLASS = 'rounded-2xl border border-brand-line bg-white p-6 sm:p-8';
 

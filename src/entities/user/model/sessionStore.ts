@@ -1,6 +1,11 @@
 import { createStore } from 'zustand';
 import { setUnauthorizedHandler } from '@/shared/lib/apiClient';
-import { ACCESS_TOKEN_KEY, clearAccessToken, getAccessToken } from '@/shared/lib/authToken';
+import {
+   ACCESS_TOKEN_KEY,
+   clearAccessToken,
+   getAccessToken,
+   isSameAccount,
+} from '@/shared/lib/authToken';
 import { getMe } from '../api/getMe';
 import { logout } from '../api/logout';
 import { clearMockSession, MOCK_SESSION_KEY, updateMockSession } from '../api/mockSession';
@@ -64,7 +69,8 @@ async function refresh() {
    // - 토큰이 지워졌는데 사용자를 받았다면(그 사이에 로그아웃): 반영하면 방금 로그아웃했는데 다시 로그인된 것처럼 보이므로 버린다.
    // - 토큰이 지워졌고 사용자도 없다면(조회 중 401·404로 정리됨): 비로그인 상태를 반영해야 하므로 버리지 않는다.
    const tokenNow = getAccessToken();
-   if (tokenNow !== tokenAtStart && (tokenNow !== null || user)) return;
+   // (토큰 문자열은 재발급으로 바뀌므로, 같은 회원의 토큰이면 바뀌지 않은 것으로 본다.)
+   if (!isSameAccount(tokenNow, tokenAtStart) && (tokenNow !== null || user)) return;
 
    // 조회하는 동안 updateUser로 사용자 정보가 바뀌었다면 이 결과는 옛 값이므로 버린다.
    if (userVersionAtStart !== userVersion) return;
