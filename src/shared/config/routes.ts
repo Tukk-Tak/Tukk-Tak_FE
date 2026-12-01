@@ -10,6 +10,12 @@ export const CREATE_WITH_AI_PATH = '/create?start=ai';
 
 export const LOGIN_PATH = '/login';
 
+// 마이페이지 회원 정보 조회. 회원 정보 수정을 취소하거나 저장하면 이 주소로 돌아온다.
+export const PROFILE_PATH = '/mypage/profile';
+
+// 마이페이지 회원 정보 수정. 회원 정보 조회 화면의 "정보 수정" 버튼이 이 주소로 보낸다.
+export const PROFILE_EDIT_PATH = '/mypage/profile/edit';
+
 // 비밀번호 재설정. 로그인 화면의 "비밀번호를 잊으셨나요?"가 이 주소로 보낸다.
 export const FIND_PASSWORD_PATH = '/find-password';
 

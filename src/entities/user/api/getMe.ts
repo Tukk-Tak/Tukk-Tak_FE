@@ -1,6 +1,6 @@
 import { ApiError, apiFetch } from '@/shared/lib/apiClient';
 import { clearAccessToken, getAccessToken } from '@/shared/lib/authToken';
-import type { User } from '../types';
+import type { AuthProvider, User } from '../types';
 import { clearMockSession, readMockSession, updateMockSession } from './mockSession';
 
 // 내 정보 조회 응답(data) 중 화면이 쓰는 것만 적는다.
@@ -13,6 +13,14 @@ interface MyInfoData {
    loginType?: unknown;
 }
 
+// 구글이 아니면 이메일 가입으로 본다. (값이 없거나 알 수 없는 값이어도 비밀번호 변경이 막히지 않는 쪽이 안전하다.)
+// 회원 정보 화면(getMyProfile)도 같은 기준을 쓴다.
+export function toAuthProvider(loginType: unknown): AuthProvider {
+   return typeof loginType === 'string' && loginType.toUpperCase() === 'GOOGLE'
+      ? 'GOOGLE'
+      : 'LOCAL';
+}
+
 function toUser(data: MyInfoData | null | undefined): User {
    if (!data || typeof data.nickname !== 'string' || typeof data.name !== 'string') {
       throw new ApiError('UNKNOWN', '내 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요');
@@ -21,11 +29,7 @@ function toUser(data: MyInfoData | null | undefined): User {
       nickname: data.nickname,
       name: data.name,
       isBusinessVerified: Boolean(data.business),
-      // 구글이 아니면 이메일 가입으로 본다. (값이 없거나 알 수 없는 값이어도 비밀번호 변경이 막히지 않는 쪽이 안전하다.)
-      authProvider:
-         typeof data.loginType === 'string' && data.loginType.toUpperCase() === 'GOOGLE'
-            ? 'GOOGLE'
-            : 'LOCAL',
+      authProvider: toAuthProvider(data.loginType),
    };
 }
 

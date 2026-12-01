@@ -3,7 +3,7 @@ import { setUnauthorizedHandler } from '@/shared/lib/apiClient';
 import { ACCESS_TOKEN_KEY, clearAccessToken, getAccessToken } from '@/shared/lib/authToken';
 import { getMe } from '../api/getMe';
 import { logout } from '../api/logout';
-import { clearMockSession, MOCK_SESSION_KEY } from '../api/mockSession';
+import { clearMockSession, MOCK_SESSION_KEY, updateMockSession } from '../api/mockSession';
 import type { User } from '../types';
 
 // 로그인 상태. loading은 아직 세션을 확인하기 전이다. (서버 렌더링과 첫 렌더링은 항상 loading)
@@ -45,8 +45,12 @@ export function consumeExpiredNotice(): boolean {
    return true;
 }
 
+// updateUser로 사용자 정보가 바뀔 때마다 올린다. 조회하는 동안 값이 바뀌었다면 그 조회 결과는 옛 값이다.
+let userVersion = 0;
+
 async function refresh() {
    const tokenAtStart = getAccessToken();
+   const userVersionAtStart = userVersion;
 
    let user: User | null;
    try {
@@ -61,6 +65,9 @@ async function refresh() {
    // - 토큰이 지워졌고 사용자도 없다면(조회 중 401·404로 정리됨): 비로그인 상태를 반영해야 하므로 버리지 않는다.
    const tokenNow = getAccessToken();
    if (tokenNow !== tokenAtStart && (tokenNow !== null || user)) return;
+
+   // 조회하는 동안 updateUser로 사용자 정보가 바뀌었다면 이 결과는 옛 값이므로 버린다.
+   if (userVersionAtStart !== userVersion) return;
 
    // 조회 중에 401로 만료 처리가 됐다면(토큰 정리와 함께 expired가 켜진 상태) 그 안내 표시를 지우지 않는다.
    setSession(
@@ -92,6 +99,18 @@ export function startSession() {
 // 로그인 요청이 성공했을 때 호출한다. 헤더 등 세션을 보는 모든 곳이 바로 바뀐다.
 export function signIn(user: User) {
    setSession({ status: 'ready', user });
+}
+
+// 로그인한 사용자의 정보 일부가 바뀌었을 때(닉네임 수정 등) 세션의 사용자 정보에 반영한다. 헤더·사이드바가 바로 새 값을 보여 준다.
+// 로그인 상태가 아니면 아무것도 하지 않는다. 마지막으로 확인한 사용자 정보(캐시)도 함께 맞춘다.
+export function updateUser(patch: Partial<User>) {
+   const { user } = sessionStore.getState();
+   if (!user) return;
+
+   const next = { ...user, ...patch };
+   updateMockSession(next);
+   userVersion += 1;
+   setSession({ status: 'ready', user: next });
 }
 
 // 로그아웃. 이 브라우저의 토큰·세션 정리와 화면 상태 변경을 바로 끝내고, 서버에는 그 뒤에 알린다. (서버 응답을 기다리지 않는다.)

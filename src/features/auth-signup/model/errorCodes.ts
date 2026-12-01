@@ -1,3 +1,5 @@
+import { NICKNAME_TAKEN_ERROR } from '@/entities/user/api/checkNickname';
+
 // 서버가 내려주는 에러 코드. 코드별 분기가 필요하면 흩어 쓰지 않고 여기 상수를 쓴다.
 // 문구는 코드와 상관없이 서버가 준 message를 그대로 보여 준다. (아래 코드는 화면이 "다음 행동"을 정할 때만 쓴다.)
 export const SIGNUP_ERROR = {
@@ -15,6 +17,6 @@ export const SIGNUP_ERROR = {
    BUSINESS_NAME_MISMATCH: 'AUTH-BUSINESS-NAME-MISMATCH',
    // 이미 인증된 사업자번호 (사업자 인증·가입 때 409)
    BUSINESS_ALREADY_USED: 'AUTH-BUSINESS-ALREADY-USED',
-   // 서버 코드가 아니라 프론트가 정한 코드다. 닉네임 확인 응답이 200이면서 available이 false일 때 쓴다.
-   NICKNAME_TAKEN: 'NICKNAME_TAKEN',
+   // 서버 코드가 아니라 프론트가 정한 코드다. 닉네임 확인 응답이 200이면서 available이 false일 때 쓴다. (확인 API가 entities/user에 있어서 그쪽 상수를 가리킨다.)
+   NICKNAME_TAKEN: NICKNAME_TAKEN_ERROR,
 } as const;

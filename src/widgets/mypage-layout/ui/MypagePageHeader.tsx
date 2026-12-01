@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 interface MypagePageHeaderProps {
-   // 제목 위의 영문 소제목 (MY ACCOUNT 등)
-   eyebrow: string;
+   // 제목 위의 영문 소제목 (MY ACCOUNT 등). 회원 정보 수정 화면처럼 시안에 소제목이 없는 화면은 생략한다.
+   eyebrow?: string;
    title: string;
    description?: string;
    // 제목 줄 오른쪽에 놓을 버튼이나 배지 (정보 수정, 인증 상태 등)
@@ -14,8 +14,12 @@ export function MypagePageHeader({ eyebrow, title, description, action }: Mypage
    return (
       <header className="flex items-start justify-between gap-4">
          <div className="min-w-0">
-            <p className="text-xs font-bold tracking-[0.2em] text-brand-orange">{eyebrow}</p>
-            <h1 className="mt-1 text-2xl font-bold text-black md:text-3xl">{title}</h1>
+            {eyebrow && (
+               <p className="text-xs font-bold tracking-[0.2em] text-brand-orange">{eyebrow}</p>
+            )}
+            <h1 className={`text-2xl font-bold text-black md:text-3xl ${eyebrow ? 'mt-1' : ''}`}>
+               {title}
+            </h1>
             {description && <p className="mt-2 text-sm text-black/40">{description}</p>}
          </div>
          {action && <div className="shrink-0">{action}</div>}
