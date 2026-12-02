@@ -2,7 +2,7 @@ import { ApiError, apiFetch } from '@/shared/lib/apiClient';
 import type { GetPostsParams, PostPage, PostSort, PostSummary } from '../types';
 
 // 서버 응답(data) 중 화면이 쓰는 것. 글 id는 숫자로 온다.
-interface PostSummaryData {
+export interface PostSummaryData {
    id: number | string;
    title: string;
    imageUrl?: string | null;
@@ -25,7 +25,8 @@ interface PostPageData {
 // 서버는 정렬을 대문자(LATEST, POPULAR)로만 받는다. 소문자를 보내면 400이다.
 const SORT_PARAM: Record<PostSort, string> = { popular: 'POPULAR', latest: 'LATEST' };
 
-function toPostSummary(data: PostSummaryData): PostSummary {
+// 목록 응답의 글 하나를 화면이 쓰는 모양으로 바꾼다. (북마크 목록 조회도 같은 항목 모양이라 함께 쓴다.)
+export function toPostSummary(data: PostSummaryData): PostSummary {
    return {
       id: String(data.id),
       title: data.title,

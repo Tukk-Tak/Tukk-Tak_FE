@@ -11,10 +11,12 @@ interface PostCardProps {
    onTagClick?: (tag: string) => void;
    // 북마크 버튼 같은 동작 버튼. 목록 화면이 정해서 넣는다.
    actions?: ReactNode;
+   // 썸네일 오른쪽 위에 놓는 동작 버튼. (마이페이지 북마크 목록의 "북마크 해제") 카드 전체를 덮는 링크보다 위에 놓여 눌린다.
+   thumbnailAction?: ReactNode;
 }
 
 // 카드형 목록의 글 하나. 카드 전체를 누르면 글로 이동하고(제목 링크가 카드를 덮는다), 태그는 따로 눌린다.
-export function PostCard({ post, highlight, onTagClick, actions }: PostCardProps) {
+export function PostCard({ post, highlight, onTagClick, actions, thumbnailAction }: PostCardProps) {
    return (
       <article className="relative flex flex-col overflow-hidden rounded-2xl border border-brand-line bg-white transition-shadow hover:shadow-card has-[a:focus-visible]:shadow-card">
          <PostThumbnail
@@ -22,6 +24,7 @@ export function PostCard({ post, highlight, onTagClick, actions }: PostCardProps
             thumbnailUrl={post.thumbnailUrl}
             className="aspect-4/3 w-full"
          />
+         {thumbnailAction && <div className="absolute top-3 right-3 z-10">{thumbnailAction}</div>}
 
          <div className="flex flex-1 flex-col gap-2 p-4">
             <h3 className="text-sm font-bold text-black">
