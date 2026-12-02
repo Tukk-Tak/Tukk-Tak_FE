@@ -1,4 +1,5 @@
 import { getAccessToken, isSameAccount, replaceAccessToken } from './authToken';
+import { reportApiError } from './reportApiError';
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
@@ -174,7 +175,7 @@ async function renewAfterUnauthorized(sentToken: string): Promise<string | null>
 
 // 일반 요청. 성공하면 공통 모양의 data를 돌려준다. 로그인 토큰이 있으면 Authorization 헤더로 함께 보낸다.
 // 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 보낸다.
-export async function apiFetch<T>(
+async function requestJson<T>(
    path: string,
    { auth = true, withCredentials = false, ...init }: RequestInit & ApiRequestOptions = {},
 ): Promise<T> {
@@ -190,7 +191,9 @@ export async function apiFetch<T>(
             credentials: withCredentials ? 'include' : init.credentials,
          });
       } catch (error) {
-         if (error instanceof ApiError) throw error;
+         // 호출한 쪽이 signal로 취소한 것은 연결 실패가 아니므로 취소 오류(AbortError)를 그대로 던진다. (requestStream·requestForm과 같다.)
+         // 이렇게 해야 정상적인 취소(예: 로그아웃 요청의 시간 제한)가 연결 실패로 보고되지 않는다.
+         if (error instanceof ApiError || init.signal?.aborted) throw error;
          // 네트워크 자체 실패는 백엔드 응답이 없으므로 프론트가 직접 메시지를 구성한다.
          throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
       }
@@ -219,7 +222,7 @@ export async function apiFetch<T>(
 // 연결에 성공하면 본문을 읽기 전의 Response를 돌려주고, 호출한 쪽이 body를 끝까지 읽는다. (읽는 일은 sse.ts의 readSse가 한다.)
 // 실패는 다른 요청과 같은 ApiError이고, 토큰을 붙였는데 401이면 전역 401 처리(로그아웃 안내)도 함께 한다.
 // 호출한 쪽이 signal로 취소하면 ApiError로 바꾸지 않고 그대로(AbortError) 던진다.
-export async function apiStream(
+async function requestStream(
    path: string,
    { signal }: { signal?: AbortSignal } = {},
 ): Promise<Response> {
@@ -309,7 +312,7 @@ function sendForm<T>(
 // 파일이 들어 있는 multipart(FormData) 요청. fetch는 올리는 진행률을 알 수 없어서 XMLHttpRequest를 쓴다.
 // Content-Type은 브라우저가 경계값(boundary)과 함께 정하므로 직접 적지 않는다. 로그인 토큰은 apiFetch와 같은 방식으로 붙인다.
 // 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 보낸다. (진행률은 다시 0부터 시작한다.)
-export async function apiUploadForm<T>(
+async function requestForm<T>(
    path: string,
    form: FormData,
    { onProgress, signal, auth = true, withCredentials = false }: UploadOptions = {},
@@ -331,4 +334,38 @@ export async function apiUploadForm<T>(
    const failure = toFailure(res.status, res.body);
    failure.notified = notifyIfUnauthorized(res.status, token);
    throw failure;
+}
+
+// ── 공개 요청 함수 ──
+// 위의 requestJson·requestStream·requestForm이 실제 요청을 하고, 아래 함수들은 그 결과가 실패일 때 오류 보고(Sentry)에 알리는 일만 덧붙인다.
+// 보고할 오류의 기준(서버 오류, 연결 실패 등)은 reportApiError가 정한다. 던지는 오류는 그대로이므로 호출하는 쪽의 처리는 달라지지 않는다.
+async function reported<T>(method: string, path: string, task: () => Promise<T>): Promise<T> {
+   try {
+      return await task();
+   } catch (error) {
+      if (error instanceof ApiError) reportApiError(error, { method, path });
+      throw error;
+   }
+}
+
+// 일반 요청. requestJson의 설명을 따른다.
+export function apiFetch<T>(
+   path: string,
+   options: RequestInit & ApiRequestOptions = {},
+): Promise<T> {
+   return reported(options.method ?? 'GET', path, () => requestJson<T>(path, options));
+}
+
+// 서버가 연결을 열어 둔 채 이벤트를 흘려보내는 요청(SSE). requestStream의 설명을 따른다.
+export function apiStream(path: string, options: { signal?: AbortSignal } = {}): Promise<Response> {
+   return reported('GET', path, () => requestStream(path, options));
+}
+
+// 파일이 들어 있는 multipart 요청. requestForm의 설명을 따른다.
+export function apiUploadForm<T>(
+   path: string,
+   form: FormData,
+   options: UploadOptions = {},
+): Promise<T> {
+   return reported('POST', path, () => requestForm<T>(path, form, options));
 }

@@ -22,7 +22,18 @@ ENV NEXT_PUBLIC_API_URL=$API_URL
 ARG GOOGLE_CLIENT_ID
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 
-RUN npm run build
+# 오류 보고(Sentry). DSN은 공개되어도 되는 값이라 빌드 인자로 받는다. 비어 있으면 오류를 보고하지 않는다.
+# SENTRY_RELEASE는 어느 배포에서 난 오류인지 구분하는 이름(커밋 해시)이다.
+ARG SENTRY_DSN
+ENV NEXT_PUBLIC_SENTRY_DSN=$SENTRY_DSN
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
+
+# 소스맵 업로드용 인증 토큰은 비밀 값이라 ARG/ENV로 넘기지 않는다. (이미지 기록에 남기 때문이다.)
+# BuildKit 시크릿으로 이 명령이 실행되는 동안에만 읽을 수 있게 하고, 없으면(로컬 빌드 등) 업로드만 건너뛴다.
+RUN --mount=type=secret,id=sentry_auth_token \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
+    npm run build
 
 # ==========================================
 # 3. Runner Stage: 실제 실행할 가벼운 이미지

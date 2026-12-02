@@ -1,6 +1,7 @@
 'use client';
 
 import './globals.css';
+import * as Sentry from '@sentry/nextjs';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import { buttonClassName } from '@/shared/ui/Button';
@@ -16,6 +17,8 @@ export default function GlobalError({
 }) {
    useEffect(() => {
       console.error('[ERR-500]', error.digest ? `digest: ${error.digest}` : '', error);
+      // 루트 레이아웃이 깨진 오류도 Sentry가 따로 알 수 없으므로 직접 보고한다.
+      Sentry.captureException(error);
    }, [error]);
 
    return (
