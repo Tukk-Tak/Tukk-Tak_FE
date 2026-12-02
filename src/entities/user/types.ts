@@ -6,6 +6,8 @@ export interface User {
    isBusinessVerified: boolean;
    // 가입한 방식. 마이페이지에서 비밀번호 변경 영역을 보여 줄지 정하는 데 쓴다. (구글 계정은 비밀번호가 없다.)
    authProvider: AuthProvider;
+   // 회원 구분. 서버가 주는 값 그대로이다. (예: BUSINESS) 관리자 여부는 isAdmin으로 확인한다. 값이 없으면 일반 회원으로 본다.
+   role: string;
 }
 
 export type AuthProvider = 'LOCAL' | 'GOOGLE';
