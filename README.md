@@ -60,4 +60,4 @@ npm install
 npm run dev
 ```
 
-[http://localhost:3000](http://localhost:3000) 에서 확인할 수 있습니다.
+[http://localhost:3030](http://localhost:3030) 에서 확인할 수 있습니다. (배포 컨테이너와 같은 3030번 포트를 씁니다.)
