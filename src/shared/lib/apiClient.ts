@@ -30,6 +30,13 @@ interface ApiRequestOptions {
    withCredentials?: boolean;
 }
 
+// 일반 요청만 쓰는 옵션.
+interface JsonRequestOptions extends ApiRequestOptions {
+   // 이 에러 코드가 붙은 401은 로그인 만료가 아니라 그 요청 자체의 오류다. (예: 회원 탈퇴 때 다시 확인한 구글 토큰이 틀림)
+   // 이런 401까지 만료로 처리하면 토큰을 재발급받아 다시 보내고, 그래도 401이면 로그아웃하게 되므로, 재발급과 로그아웃 없이 오류로만 돌려준다.
+   keepSessionOnCodes?: string[];
+}
+
 // 백엔드가 모든 응답에 쓰는 공통 모양. 성공이면 data에 결과가, 실패면 code·message에 이유가 담긴다.
 interface ApiEnvelope<T> {
    timestamp?: string;
@@ -177,7 +184,12 @@ async function renewAfterUnauthorized(sentToken: string): Promise<string | null>
 // 토큰을 붙였는데 401이면 토큰을 재발급받아 한 번만 다시 보낸다.
 async function requestJson<T>(
    path: string,
-   { auth = true, withCredentials = false, ...init }: RequestInit & ApiRequestOptions = {},
+   {
+      auth = true,
+      withCredentials = false,
+      keepSessionOnCodes = [],
+      ...init
+   }: RequestInit & JsonRequestOptions = {},
 ): Promise<T> {
    let token = auth ? getAccessToken() : null;
 
@@ -199,19 +211,29 @@ async function requestJson<T>(
       }
    };
 
+   // 401이 keepSessionOnCodes의 코드를 달고 왔는지. (본문을 복제해서 읽으므로 뒤에서 다시 읽을 수 있다.)
+   const isOwnUnauthorized = async (response: Response): Promise<boolean> => {
+      if (response.status !== 401 || keepSessionOnCodes.length === 0) return false;
+      const code = parseEnvelope<unknown>(await response.clone().text())?.code;
+      return code !== undefined && keepSessionOnCodes.includes(code);
+   };
+
    let res = await send(token);
-   if (res.status === 401 && token) {
+   let ownUnauthorized = await isOwnUnauthorized(res);
+   if (res.status === 401 && token && !ownUnauthorized) {
       const renewed = await renewAfterUnauthorized(token);
       if (renewed) {
          token = renewed;
          res = await send(renewed);
+         ownUnauthorized = await isOwnUnauthorized(res);
       }
    }
 
    const body = parseEnvelope<T>(await res.text());
    if (!res.ok) {
       const failure = toFailure(res.status, body);
-      failure.notified = notifyIfUnauthorized(res.status, token);
+      // 요청 자체의 오류인 401은 로그인 만료 안내를 띄우지 않는다. (호출한 화면이 서버 문구를 직접 보여 준다.)
+      failure.notified = ownUnauthorized ? false : notifyIfUnauthorized(res.status, token);
       throw failure;
    }
    return body?.data as T;
@@ -351,7 +373,7 @@ async function reported<T>(method: string, path: string, task: () => Promise<T>)
 // 일반 요청. requestJson의 설명을 따른다.
 export function apiFetch<T>(
    path: string,
-   options: RequestInit & ApiRequestOptions = {},
+   options: RequestInit & JsonRequestOptions = {},
 ): Promise<T> {
    return reported(options.method ?? 'GET', path, () => requestJson<T>(path, options));
 }

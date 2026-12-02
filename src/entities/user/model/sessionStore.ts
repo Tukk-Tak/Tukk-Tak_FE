@@ -119,8 +119,20 @@ export function updateUser(patch: Partial<User>) {
    setSession({ status: 'ready', user: next });
 }
 
+// 로그아웃한 뒤 로그인 화면 대신 보낼 곳. (회원 탈퇴 뒤 메인으로 보내는 경우처럼)
+// 로그인한 사용자만 보는 화면(useMemberOnly)이 로그인 상태가 풀린 것을 보고 이동하므로, 이동할 곳을 거기서 한 번만 꺼내 쓴다.
+let redirectAfterSignOut: string | null = null;
+
+export function takeRedirectAfterSignOut(): string | null {
+   const path = redirectAfterSignOut;
+   redirectAfterSignOut = null;
+   return path;
+}
+
 // 로그아웃. 이 브라우저의 토큰·세션 정리와 화면 상태 변경을 바로 끝내고, 서버에는 그 뒤에 알린다. (서버 응답을 기다리지 않는다.)
-export async function signOut() {
+// redirectTo를 주면, 로그인한 사용자만 보는 화면에서 로그인 화면 대신 그 경로로 이동한다.
+export async function signOut({ redirectTo }: { redirectTo?: string } = {}) {
+   redirectAfterSignOut = redirectTo ?? null;
    logout();
    setSession({ status: 'ready', user: null });
 }
