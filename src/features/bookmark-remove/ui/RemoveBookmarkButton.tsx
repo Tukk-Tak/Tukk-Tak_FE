@@ -15,7 +15,8 @@ interface RemoveBookmarkButtonProps {
 // 마이페이지 북마크 목록의 "북마크 해제" 버튼. 썸네일 위에 놓이는 둥근 버튼이다.
 // 서버는 토글로 처리해서 "해제"를 직접 요청할 수 없고 결과(북마크했는지)만 돌려준다.
 // - 서버 처리가 끝난 뒤에 목록에서 뺀다. (실패하면 카드를 그대로 두고 서버 문구를 토스트로 알린다.)
-// - 결과가 "북마크됨"이면 다른 곳에서 이미 해제된 글을 다시 북마크한 것이다. 이때는 목록에 그대로 남는 게 맞아서 아무것도 빼지 않는다.
+// - 결과가 "북마크됨"이면 다른 곳에서 이미 해제된 글을 다시 북마크한 것이다. 이때는 목록에 그대로 남는 게 맞아서 빼지 않고,
+//   해제되지 않았다는 안내를 띄운다. (지금은 북마크된 상태라 한 번 더 누르면 해제된다.)
 // - 요청 중 연타를 막는다. (토글이라 연타가 겹치면 해제했다가 다시 북마크된다.)
 export function RemoveBookmarkButton({ postId, onRemoved }: RemoveBookmarkButtonProps) {
    const toast = useToast();
@@ -28,7 +29,14 @@ export function RemoveBookmarkButton({ postId, onRemoved }: RemoveBookmarkButton
       setPending(true);
       try {
          const bookmarked = await togglePostBookmark(postId);
-         if (!bookmarked) onRemoved();
+         if (!bookmarked) {
+            onRemoved();
+         } else {
+            // 다른 곳에서 이미 해제된 글이라, 이 요청이 오히려 다시 북마크했다. 해제되지 않았다는 사실과 다시 하는 방법을 알린다.
+            toast.show('이미 해제된 글이라 다시 북마크됐어요. 해제하려면 한 번 더 눌러주세요.', {
+               tone: 'info',
+            });
+         }
       } catch (error) {
          // 로그인 시간이 지난 경우는 apiClient가 이미 안내했다. 그 밖에는 서버가 준 문구를 그대로 보여 준다.
          if (!isUnauthorizedError(error)) toast.show(toApiError(error).message, { tone: 'error' });
