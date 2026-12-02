@@ -191,7 +191,9 @@ async function requestJson<T>(
             credentials: withCredentials ? 'include' : init.credentials,
          });
       } catch (error) {
-         if (error instanceof ApiError) throw error;
+         // 호출한 쪽이 signal로 취소한 것은 연결 실패가 아니므로 취소 오류(AbortError)를 그대로 던진다. (requestStream·requestForm과 같다.)
+         // 이렇게 해야 정상적인 취소(예: 로그아웃 요청의 시간 제한)가 연결 실패로 보고되지 않는다.
+         if (error instanceof ApiError || init.signal?.aborted) throw error;
          // 네트워크 자체 실패는 백엔드 응답이 없으므로 프론트가 직접 메시지를 구성한다.
          throw new ApiError('NETWORK_ERROR', '네트워크 연결을 확인해주세요');
       }

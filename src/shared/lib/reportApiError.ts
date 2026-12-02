@@ -10,7 +10,8 @@ const lastReportedAt = new Map<string, number>();
 // - 연결 실패(NETWORK_ERROR)·시간 초과(TIMEOUT): 사용자 인터넷 문제일 수도 있지만, 서버 CORS 설정 오류도 이렇게 보여서 확인할 가치가 있다.
 // - 예상하지 못한 응답(UNKNOWN: 우리 응답 모양이 아닌 HTML 등)과 서버 주소 미설정(API_URL_MISSING)
 // 400 검증, 401 로그인 만료, 409, 429처럼 정상적인 사용 중에 나오는 응답은 보고하지 않는다.
-function shouldReport(error: ApiError): boolean {
+// 처리되지 못한 오류를 거르는 Sentry 설정(beforeSend)도 같은 기준을 쓰도록 내보낸다. (두 곳의 규칙이 어긋나면 보고하려던 오류가 중간에 사라진다.)
+export function shouldReportApiError(error: ApiError): boolean {
    if (error.status !== undefined && error.status >= 500) return true;
    return ['NETWORK_ERROR', 'TIMEOUT', 'UNKNOWN', 'API_URL_MISSING'].includes(error.code);
 }
@@ -23,7 +24,7 @@ function toRoute(path: string): string {
 // API 요청이 실패했을 때 서버·연결 문제만 골라 Sentry에 보고한다. 요청 본문과 응답 본문은 보내지 않는다.
 // 연결 실패와 시간 초과는 사용자 환경 때문일 수 있어서 경고 수준으로 보낸다.
 export function reportApiError(error: ApiError, request: { method: string; path: string }) {
-   if (!shouldReport(error)) return;
+   if (!shouldReportApiError(error)) return;
 
    const route = toRoute(request.path);
    const status = error.status === undefined ? 'none' : String(error.status);

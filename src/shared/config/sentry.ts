@@ -1,5 +1,6 @@
 import type { ErrorEvent, EventHint } from '@sentry/nextjs';
 import { ApiError } from '@/shared/lib/apiClient';
+import { shouldReportApiError } from '@/shared/lib/reportApiError';
 
 // 오류 보고(Sentry) 공통 설정. 브라우저(instrumentation-client)와 서버(sentry.server.config)가 함께 쓴다.
 // DSN은 공개되어도 되는 값이라 NEXT_PUBLIC_ 변수로 빌드할 때 넣는다. 배포 환경에서만, DSN이 있을 때만 켠다.
@@ -7,12 +8,11 @@ import { ApiError } from '@/shared/lib/apiClient';
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 // 정상적인 사용 중에 나오는 서버 응답(400 검증, 401 만료, 409, 429 등)은 오류가 아니므로 보고하지 않는다.
-// (화면이 문구로 보여 주는 오류가 처리되지 않은 오류로 새어 나왔을 때를 대비한 안전장치이다. 서버·연결 오류는 reportApiError가 따로 보고한다.)
+// (화면이 문구로 보여 주는 오류가 처리되지 않은 오류로 새어 나왔을 때를 대비한 안전장치이다.)
+// 보고할 오류의 기준은 reportApiError와 같은 함수를 쓴다. 따로 정하면 보고하려던 오류(우리 응답 모양이 아닌 4xx, 토큰 없는 재발급 응답 등)가 여기서 사라진다.
 function dropExpectedApiErrors(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
    const original = hint.originalException;
-   if (original instanceof ApiError && original.status !== undefined && original.status < 500) {
-      return null;
-   }
+   if (original instanceof ApiError && !shouldReportApiError(original)) return null;
    return event;
 }
 
