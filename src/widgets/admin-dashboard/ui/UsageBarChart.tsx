@@ -27,7 +27,10 @@ function alignOf(index: number, total: number, monthly: boolean): TooltipAlign {
 
 // 막대그래프. 기간은 모르고 막대 목록만 받아 그린다. 기록이 모두 0이면 막대 대신 빈 상태 안내를 보여 준다.
 export function UsageBarChart({ bars, mode }: { bars: UsageBar[]; mode: UsageMode }) {
-   const [activeKey, setActiveKey] = useState<string | null>(null);
+   // 마우스가 올라간 막대와 키보드 포커스가 있는 막대를 따로 둔다. 마우스가 떠나도 포커스 막대의 말풍선은 남는다.
+   const [pointerKey, setPointerKey] = useState<string | null>(null);
+   const [focusKey, setFocusKey] = useState<string | null>(null);
+   const activeKey = pointerKey ?? focusKey;
    const maxValue = Math.max(...bars.map((bar) => bar.count));
    const empty = maxValue === 0;
    const { top, ticks } = getChartScale(maxValue);
@@ -68,12 +71,13 @@ export function UsageBarChart({ bars, mode }: { bars: UsageBar[]; mode: UsageMod
                   return (
                      <li
                         key={bar.key}
-                        tabIndex={0}
+                        // 기록이 없으면 보여 줄 말풍선도 없어서, 포커스가 어디 있는지 알 수 없으므로 Tab 순서에서 뺀다.
+                        tabIndex={empty ? -1 : 0}
                         aria-label={`${bar.tooltipTitle} ${bar.count}회${bar.tooltipNote ? ` ${bar.tooltipNote}` : ''}`}
-                        onMouseEnter={() => setActiveKey(bar.key)}
-                        onMouseLeave={() => setActiveKey(null)}
-                        onFocus={() => setActiveKey(bar.key)}
-                        onBlur={() => setActiveKey(null)}
+                        onMouseEnter={() => setPointerKey(bar.key)}
+                        onMouseLeave={() => setPointerKey(null)}
+                        onFocus={() => setFocusKey(bar.key)}
+                        onBlur={() => setFocusKey(null)}
                         className="relative h-full min-w-0 flex-1 outline-none"
                      >
                         <div

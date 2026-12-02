@@ -27,7 +27,7 @@ export function AiUsageChart({ mock }: { mock?: string }) {
    return (
       <section
          aria-labelledby="ai-usage-title"
-         className="border-brand-line mt-4 rounded-2xl border bg-white px-5 py-6 sm:px-8"
+         className="border-brand-line mt-4 rounded-2xl border bg-white px-5 py-5 sm:px-8"
       >
          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="ai-usage-title" className="text-lg font-bold text-black">

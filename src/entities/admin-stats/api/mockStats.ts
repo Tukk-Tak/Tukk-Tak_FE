@@ -8,6 +8,8 @@ export async function getAdminSummary(today: YmdDate): Promise<AdminSummary> {
       asOf: toIsoDate(today),
       totalMembers: 128,
       newMembersThisMonth: 24,
+      totalDrafts: 142,
+      newDraftsThisMonth: 31,
       totalSites: 86,
       newSitesThisMonth: 17,
    };

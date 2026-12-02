@@ -3,6 +3,8 @@ export interface AdminSummary {
    asOf: string; // 집계 기준일 'YYYY-MM-DD'
    totalMembers: number; // 전체 회원 수
    newMembersThisMonth: number; // 이번 달에 가입한 회원 수
+   totalDrafts: number; // 저장된 초안 수
+   newDraftsThisMonth: number; // 이번 달에 저장된 초안 수
    totalSites: number; // 배포 중인 전체 사이트 수
    newSitesThisMonth: number; // 이번 달에 배포된 사이트 수
 }
