@@ -41,3 +41,14 @@ export function parseIsoDate(value: string): YmdDate | null {
 export function formatDotDate({ year, month, day }: YmdDate): string {
    return `${year}.${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`;
 }
+
+// 같은 달력에서 N일 뒤(음수면 N일 전)를 구한다.
+export function addDays({ year, month, day }: YmdDate, days: number): YmdDate {
+   const date = new Date(Date.UTC(year, month - 1, day + days));
+   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+}
+
+// 그 달의 말일(28~31)
+export function getDaysInMonth(year: number, month: number): number {
+   return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
