@@ -1,5 +1,6 @@
 'use client';
 
+import * as Sentry from '@sentry/nextjs';
 import { TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { startTransition, useEffect } from 'react';
@@ -23,6 +24,8 @@ export function ServerErrorScreen({ error, reset, standalone = false }: ServerEr
 
    useEffect(() => {
       console.error('[ERR-500]', error.digest ? `digest: ${error.digest}` : '', error);
+      // 화면을 그리다 난 오류는 error.tsx가 받아서 Sentry가 따로 알 수 없으므로 직접 보고한다.
+      Sentry.captureException(error);
    }, [error]);
 
    // reset()만으로는 서버에서 가져온 데이터를 다시 받지 못한다. 새로고침(refresh)과 함께 부른다.
