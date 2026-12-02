@@ -19,13 +19,19 @@ interface GoogleSignInButtonProps {
    onCredential: (credential: string) => void;
    // 로그인·가입을 처리하는 동안 다시 누르지 못하게 막는다.
    disabled?: boolean;
+   // 버튼에 적는 문구. 기본은 로그인·가입 문구이고, 회원 탈퇴의 재확인처럼 용도가 다르면 바꿔 적는다.
+   label?: string;
 }
 
 // 구글 로그인 버튼. 눈에 보이는 것은 시안 모양의 버튼(GoogleButton)이고, 그 위에 구글이 그려 주는 공식 버튼을
 // 투명하게 늘려서 겹쳐 둔다. 사용자가 누르는 것은 실제로는 투명한 구글 버튼이라서 구글 계정 선택 창이 그대로 뜬다.
 // (구글 버튼은 가로 400px, 높이 40px보다 크게 그릴 수 없어서, 시안 크기에 맞추려고 이렇게 한다.)
 // 구글 클라이언트 ID가 없거나 스크립트를 불러오지 못하면, 누를 수 없는 버튼과 안내를 보여 준다.
-export function GoogleSignInButton({ onCredential, disabled = false }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({
+   onCredential,
+   disabled = false,
+   label,
+}: GoogleSignInButtonProps) {
    const wrapperRef = useRef<HTMLDivElement>(null);
    const containerRef = useRef<HTMLDivElement>(null);
    const handlerRef = useRef(onCredential);
@@ -90,7 +96,7 @@ export function GoogleSignInButton({ onCredential, disabled = false }: GoogleSig
    if (status === 'unavailable' || status === 'failed') {
       return (
          <div>
-            <GoogleButton disabled />
+            <GoogleButton disabled label={label} />
             <FieldMessage tone="error" className="mt-3 text-center">
                {status === 'unavailable'
                   ? '구글 로그인은 준비 중이에요'
@@ -110,6 +116,7 @@ export function GoogleSignInButton({ onCredential, disabled = false }: GoogleSig
          <GoogleButton
             aria-hidden
             tabIndex={-1}
+            label={label}
             disabled={!interactive}
             className={
                interactive

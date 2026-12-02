@@ -1,7 +1,8 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 export type ButtonSize = 'md' | 'lg' | 'form' | 'field';
-export type ButtonVariant = 'solid' | 'outline';
+// danger는 되돌릴 수 없는 동작(회원 탈퇴 등)의 버튼이다.
+export type ButtonVariant = 'solid' | 'outline' | 'danger';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    size?: ButtonSize;
@@ -22,6 +23,8 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
    solid: 'bg-brand-orange not-disabled:hover:bg-brand-orange-hover disabled:bg-brand-line font-bold text-white',
    outline:
       'border border-brand-line bg-white font-medium text-black not-disabled:hover:bg-brand-orange-light/40 hover:border-brand-orange disabled:bg-field-disabled disabled:text-black/30',
+   danger:
+      'bg-state-error not-disabled:hover:bg-state-error/90 disabled:bg-state-error/30 font-bold text-white',
 };
 
 export function buttonClassName(
