@@ -24,3 +24,11 @@ export const FIND_PASSWORD_PATH = '/find-password';
 export function getEditorPathWithTemplate(templateId: string) {
    return `/editor/temp?template=${encodeURIComponent(templateId)}`;
 }
+
+// 관리자 페이지. 관리자 헤더의 로고와 프로필 메뉴의 "관리자 페이지"가 대시보드로 보낸다.
+export const ADMIN_PATH = '/admin';
+export const ADMIN_MEMBERS_PATH = '/admin/members';
+export const ADMIN_BUSINESS_PATH = '/admin/business-verification';
+export const ADMIN_PAYMENTS_PATH = '/admin/payments';
+export const ADMIN_DEPLOY_SITES_PATH = '/admin/deploy-sites';
+export const ADMIN_DEPLOY_ERRORS_PATH = '/admin/deploy-errors';

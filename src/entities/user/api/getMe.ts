@@ -11,6 +11,7 @@ interface MyInfoData {
    nickname: string;
    business: unknown;
    loginType?: unknown;
+   role?: unknown;
 }
 
 // 구글이 아니면 이메일 가입으로 본다. (값이 없거나 알 수 없는 값이어도 비밀번호 변경이 막히지 않는 쪽이 안전하다.)
@@ -30,6 +31,8 @@ function toUser(data: MyInfoData | null | undefined): User {
       name: data.name,
       isBusinessVerified: Boolean(data.business),
       authProvider: toAuthProvider(data.loginType),
+      // 값이 없으면 관리자가 아닌 회원으로 본다. (알 수 없을 때 관리자 권한을 주지 않는 쪽이 안전하다.)
+      role: typeof data.role === 'string' ? data.role : 'BUSINESS',
    };
 }
 

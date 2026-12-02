@@ -11,13 +11,17 @@ export const MOCK_SESSION_KEY = 'ttukttak:mock-session';
 // 저장된 값에서 User를 꺼낸다. 필드가 없던 예전 세션은 인증은 "미인증", 이름은 닉네임, 가입 방식은 이메일로 채운다.
 function parseUser(value: unknown): User | null {
    if (typeof value !== 'object' || value === null) return null;
-   const { nickname, name, isBusinessVerified, authProvider } = value as Record<string, unknown>;
+   const { nickname, name, isBusinessVerified, authProvider, role } = value as Record<
+      string,
+      unknown
+   >;
    if (typeof nickname !== 'string') return null;
    return {
       nickname,
       name: typeof name === 'string' ? name : nickname,
       isBusinessVerified: isBusinessVerified === true,
       authProvider: authProvider === 'GOOGLE' ? 'GOOGLE' : 'LOCAL',
+      role: typeof role === 'string' ? role : 'BUSINESS',
    };
 }
 
