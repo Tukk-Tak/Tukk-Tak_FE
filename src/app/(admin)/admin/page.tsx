@@ -14,7 +14,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
    return (
       <div>
          <h1 className="text-2xl font-bold text-black md:text-3xl">서비스 이용 통계</h1>
-         {asOf && <p className="mt-2 text-sm text-black/40">{formatDotDate(asOf)} 기준</p>}
+         {asOf && <p className="mt-2 text-sm text-[#A6A09B]">{formatDotDate(asOf)} 기준</p>}
          <div className="mt-8">
             <StatCards summary={summary} />
             <AiUsageChart mock={mock} />
