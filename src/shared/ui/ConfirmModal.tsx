@@ -12,6 +12,8 @@ interface ConfirmModalProps {
    onConfirm: () => void;
    // 취소 버튼과 Esc가 이 함수를 부른다. (배경을 눌러도 닫히지 않는다.)
    onCancel: () => void;
+   // 되돌릴 수 없는 동작(회원 탈퇴 등)이면 확인 버튼을 위험 색으로 보여 준다.
+   destructive?: boolean;
 }
 
 // "정말 나갈까요?" 같은 확인 모달. 열려 있을 때만 렌더링해서 쓴다.
@@ -23,6 +25,7 @@ export function ConfirmModal({
    cancelLabel,
    onConfirm,
    onCancel,
+   destructive = false,
 }: ConfirmModalProps) {
    const titleId = useId();
 
@@ -40,7 +43,12 @@ export function ConfirmModal({
                <Button variant="outline" size="form" onClick={onCancel} className="w-full">
                   {cancelLabel}
                </Button>
-               <Button size="form" onClick={onConfirm} className="w-full">
+               <Button
+                  size="form"
+                  variant={destructive ? 'danger' : 'solid'}
+                  onClick={onConfirm}
+                  className="w-full"
+               >
                   {confirmLabel}
                </Button>
             </div>

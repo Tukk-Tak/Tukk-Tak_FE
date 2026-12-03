@@ -1,5 +1,24 @@
-import { AdminPlaceholder } from '@/widgets/admin-sidebar';
+import { getAdminSummary } from '@/entities/admin-stats';
+import { formatDotDate, getTodayKst, parseIsoDate } from '@/shared/lib/date';
+import { AiUsageChart, StatCards } from '@/widgets/admin-dashboard';
 
-export default function AdminDashboardPage() {
-   return <AdminPlaceholder title="대시보드" />;
+interface AdminDashboardPageProps {
+   searchParams: Promise<{ mock?: string }>;
+}
+
+export default async function AdminDashboardPage({ searchParams }: AdminDashboardPageProps) {
+   const { mock } = await searchParams; // mock 전용. 실제 API 연동 때 없앤다.
+   const summary = await getAdminSummary(getTodayKst());
+   const asOf = parseIsoDate(summary.asOf);
+
+   return (
+      <div>
+         <h1 className="text-2xl font-bold text-black md:text-3xl">서비스 이용 통계</h1>
+         {asOf && <p className="mt-2 text-sm text-black/40">{formatDotDate(asOf)} 기준</p>}
+         <div className="mt-8">
+            <StatCards summary={summary} />
+            <AiUsageChart mock={mock} />
+         </div>
+      </div>
+   );
 }

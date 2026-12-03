@@ -5,6 +5,7 @@ export { getComments } from './api/getComments';
 export { getReplies } from './api/getReplies';
 export { togglePostBookmark } from './api/togglePostBookmark';
 export { togglePostLike } from './api/togglePostLike';
+export { useBookmarkedPosts } from './model/useBookmarkedPosts';
 export { usePostDetail } from './model/usePostDetail';
 export { usePosts } from './model/usePosts';
 export { PostCard } from './ui/PostCard';
