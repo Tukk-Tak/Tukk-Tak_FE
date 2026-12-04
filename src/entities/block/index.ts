@@ -5,6 +5,7 @@ export { BLOCK_TYPE_DESCRIPTION, BLOCK_TYPE_LABEL, getVariantLabel } from './mod
 export { createListItem, createSection } from './model/defaults';
 export { BLOCK_VARIANTS, getBlockVariants, isHalfWidthCapable } from './model/variants';
 export { BLOCK_IMAGE_TYPES, BLOCK_LIMITS, IMAGE_SCALE } from './model/limits';
+export { createImageUrl, getImageFile, getImageFileError } from './model/imageFiles';
 export { isBlockPlaceholder, PLACEHOLDER } from './model/placeholders';
 export { isRequiredField, type RequiredFieldKey } from './model/required';
 export { inferSocialKind, isHttpUrl } from './model/social';

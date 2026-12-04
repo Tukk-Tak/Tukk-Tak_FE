@@ -16,7 +16,12 @@ const HOME_PATH = '/';
 interface EditorHeaderProps {
    mode: EditorMode;
    onModeChange: (mode: EditorMode) => void;
-   isDirty: boolean; // 저장하지 않은 변경이 있는지. 안내 문구와 저장 버튼의 점이 함께 따른다.
+   // 저장 버튼 왼쪽의 안내 문구와, 저장 버튼에 점을 찍을지(아직 저장되지 않은 내용이 있는지)
+   saveStatus: { text: string; unsaved: boolean };
+   hasUnsaved: boolean; // 한 번도 저장하지 않았거나 저장한 뒤에 고쳤는지. 나갈 때 확인할지 정한다.
+   saving: boolean;
+   onSave: () => Promise<boolean>; // 저장에 성공하면 true
+   published: boolean; // 이미 배포한 사이트인지
    // 되돌리기 / 다시하기. 되돌릴 내용이 없으면 버튼이 비활성화된다.
    canUndo: boolean;
    canRedo: boolean;
@@ -24,13 +29,25 @@ interface EditorHeaderProps {
    onRedo: () => void;
 }
 
-// 저장과 배포는 아직 모양만 있고 동작하지 않는다. 실행 취소·다시 실행은 편집 모드에서만 쓸 수 있다.
+// 배포와 수정사항 반영은 아직 모양만 있고 동작하지 않는다. 실행 취소·다시 실행은 편집 모드에서만 쓸 수 있다.
 // 미리보기에서는 편집과 관련된 오른쪽 영역(저장 안내, 저장, 배포)을 숨긴다.
-// 로고를 누르면 메인으로 가고, 저장하지 않은 변경사항이 있으면 먼저 나가도 되는지 묻는다.
+// 로고를 누르면 메인으로 가고, 저장하지 않은 내용(첫 저장 전 포함)이 있으면 먼저 나가도 되는지 묻는다.
+//
+// TODO: [배포 연동 때] 배포한 사이트(published)를 저장만 하고 반영하지 않은 채 나가려 하면 안내 모달을 띄운다.
+//  - 필요한 값: 상세 조회 응답의 "반영 안 된 수정이 있는지" (백엔드에 추가 요청함. 아직 없다.)
+//  - 문구: "사이트 수정을 마무리할까요? 수정사항은 성공적으로 저장되었지만 아직 배포 사이트에 반영되지 않았어요.
+//    수정사항 반영을 원한다면 저장 버튼 옆 수정사항 반영 버튼을 클릭해주세요"
+//  - 버튼: 에디터로 돌아가기 / 나가기
+//  - 저장하지 않은 변경이 있으면 지금의 모달을 먼저 띄우고, "저장하고 나가기"로 저장한 뒤에 이 안내를 띄운다.
+//  - 반영할 것이 없으면 바로 나간다.
 export function EditorHeader({
    mode,
    onModeChange,
-   isDirty,
+   saveStatus,
+   hasUnsaved,
+   saving,
+   onSave,
+   published,
    canUndo,
    canRedo,
    onUndo,
@@ -40,11 +57,17 @@ export function EditorHeader({
    const [leaveModalOpen, setLeaveModalOpen] = useState(false);
 
    const handleLogoClick = (event: MouseEvent<HTMLAnchorElement>) => {
-      if (!isDirty) return;
+      if (!hasUnsaved) return;
       // 새 탭으로 여는 클릭(Ctrl/Cmd/Shift)은 지금 화면을 떠나지 않으므로 그대로 둔다.
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       setLeaveModalOpen(true);
+   };
+
+   const saveAndLeave = async () => {
+      // 실패하면 모달을 닫고 에디터에 남는다. 이유는 토스트로 보여 준다.
+      if (await onSave()) router.push(HOME_PATH);
+      else setLeaveModalOpen(false);
    };
 
    return (
@@ -80,19 +103,26 @@ export function EditorHeader({
 
          {mode === 'edit' && (
             <div className="flex items-center gap-3">
-               {isDirty && <span className="text-xs text-black/50">저장되지 않은 변경사항</span>}
+               <span role="status" className="text-xs text-black/50">
+                  {saveStatus.text}
+               </span>
                <div className="relative">
-                  <Button variant="outline" className="h-10 px-5">
+                  <Button
+                     variant="outline"
+                     className="h-10 px-5"
+                     disabled={saving}
+                     onClick={() => void onSave()}
+                  >
                      저장
                   </Button>
-                  {isDirty && (
+                  {saveStatus.unsaved && (
                      <span
                         aria-hidden
                         className="absolute -top-1 -right-1 size-2.5 rounded-full bg-brand-orange"
                      />
                   )}
                </div>
-               <Button className="h-10 px-6">배포</Button>
+               <Button className="h-10 px-6">{published ? '수정사항 반영' : '배포'}</Button>
             </div>
          )}
 
@@ -100,8 +130,8 @@ export function EditorHeader({
             <LeaveEditorModal
                onClose={() => setLeaveModalOpen(false)}
                onLeave={() => router.push(HOME_PATH)}
-               // TODO: 저장 기능이 생기면 저장이 끝난 뒤에 이동한다. 지금은 저장 없이 이동만 한다.
-               onSaveAndLeave={() => router.push(HOME_PATH)}
+               onSaveAndLeave={() => void saveAndLeave()}
+               saving={saving}
             />
          )}
       </header>

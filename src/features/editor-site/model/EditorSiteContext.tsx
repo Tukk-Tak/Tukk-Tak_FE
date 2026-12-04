@@ -19,6 +19,13 @@ export function EditorSiteProvider({ initialSite, children }: EditorSiteProvider
    return <EditorSiteContext value={store}>{children}</EditorSiteContext>;
 }
 
+// 화면을 다시 그리지 않고 지금 값을 바로 읽어야 할 때(저장처럼 기다린 뒤 최신 값이 필요한 곳) 쓰는 저장소 자체.
+export function useEditorSiteStore() {
+   const store = useContext(EditorSiteContext);
+   if (!store) throw new Error('useEditorSiteStore는 EditorSiteProvider 안에서만 쓸 수 있어요.');
+   return store;
+}
+
 // 저장소에서 필요한 값만 골라 읽는다. 고른 값이 바뀔 때만 이 컴포넌트가 다시 그려진다.
 // 선택 함수는 새 배열이나 객체를 만들어 돌려주지 말고, 저장소에 있는 값 그대로 돌려줘야 한다.
 export function useEditorSite<T>(selector: (state: EditorSiteState) => T): T {

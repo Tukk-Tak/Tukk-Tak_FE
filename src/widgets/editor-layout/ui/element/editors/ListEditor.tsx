@@ -20,16 +20,18 @@ import { GripVertical, ImageIcon, Plus, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import {
    BLOCK_IMAGE_TYPES,
+   getImageFileError,
    BLOCK_LIMITS,
    createListItem,
    type ListItem,
    type ListSection,
 } from '@/entities/block';
 import { useEditorSite } from '@/features/editor-site';
+import { createId } from '@/shared/lib/createId';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { EditorSection } from '../EditorSection';
 import { TextField } from '../fields';
-import { IMAGE_TYPE_ERROR, isAllowedImage, toBlockImage, toTranslate } from '../imageFiles';
+import { toBlockImage, toTranslate } from '../imageFiles';
 import { StructureSection } from '../StructureSection';
 
 interface ItemCardProps {
@@ -85,11 +87,9 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
                      const file = event.target.files?.[0];
                      event.target.value = '';
                      if (!file) return;
-                     if (!isAllowedImage(file)) {
-                        onError(IMAGE_TYPE_ERROR);
-                        return;
-                     }
-                     onError(null);
+                     const fileError = getImageFileError(file);
+                     onError(fileError);
+                     if (fileError) return;
                      onChange(item.id, { image: toBlockImage(file, item.image?.scale) });
                   }}
                />
@@ -248,9 +248,7 @@ export function ListEditor({ section }: { section: ListSection }) {
             ) : (
                <button
                   type="button"
-                  onClick={() =>
-                     setItems([...items, createListItem(`item-${crypto.randomUUID().slice(0, 8)}`)])
-                  }
+                  onClick={() => setItems([...items, createListItem(createId('item'))])}
                   className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-brand-line bg-white text-sm text-brand-brown transition-colors hover:border-brand-orange hover:text-brand-orange"
                >
                   <Plus className="size-4" aria-hidden />

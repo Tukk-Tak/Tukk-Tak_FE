@@ -1,12 +1,20 @@
-import type { SiteContent } from '../types';
-import { MOCK_SITE } from './mockSite';
-import { MOCK_VARIANTS_SITE } from './mockVariants';
+import { apiFetch } from '@/shared/lib/apiClient';
+import { normalizeSiteContent, type SiteContentRaw } from '../model/normalizeSiteContent';
+import type { SiteDetail, SiteStatus } from '../types';
 
-// TODO: 백엔드 API가 정해지면 apiFetch 호출로 교체한다. 지금은 UI 확인용 mock이고 siteId와 관계없이 같은 사이트를 돌려준다.
-// mock 규칙: ?mock=empty 는 블록이 하나도 없는 사이트, ?mock=variants 는 구현된 블록의 variant를 한 줄씩 모아 보는 사이트이다.
-export async function getSite(siteId: string, mock?: string): Promise<SiteContent> {
-   void siteId;
-   if (mock === 'empty') return { theme: {}, rows: [] };
-   if (mock === 'variants') return MOCK_VARIANTS_SITE;
-   return MOCK_SITE;
+interface SiteDetailRaw extends SiteContentRaw {
+   siteId: number;
+   siteStatus?: SiteStatus;
+   lastSavedAt?: string;
+}
+
+// 사이트 상세 조회 GET /site/{siteId}. 로그인 토큰이 필요해서 브라우저에서만 부른다.
+export async function getSite(siteId: number, signal?: AbortSignal): Promise<SiteDetail> {
+   const data = await apiFetch<SiteDetailRaw>(`/site/${siteId}`, { signal, cache: 'no-store' });
+   return {
+      siteId,
+      siteStatus: data.siteStatus ?? 'DRAFT',
+      lastSavedAt: data.lastSavedAt ?? '',
+      content: normalizeSiteContent(data),
+   };
 }

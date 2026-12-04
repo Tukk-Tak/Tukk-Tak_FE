@@ -8,10 +8,16 @@ interface LeaveEditorModalProps {
    onClose: () => void; // X 버튼, Esc: 에디터에 그대로 머문다.
    onLeave: () => void; // 저장하지 않고 나간다.
    onSaveAndLeave: () => void;
+   saving: boolean; // 저장하는 동안에는 버튼을 누를 수 없다.
 }
 
 // 저장하지 않은 변경사항이 있을 때 에디터를 나가려는 경우에 확인을 받는 모달.
-export function LeaveEditorModal({ onClose, onLeave, onSaveAndLeave }: LeaveEditorModalProps) {
+export function LeaveEditorModal({
+   onClose,
+   onLeave,
+   onSaveAndLeave,
+   saving,
+}: LeaveEditorModalProps) {
    const titleId = useId();
 
    return (
@@ -26,11 +32,11 @@ export function LeaveEditorModal({ onClose, onLeave, onSaveAndLeave }: LeaveEdit
                메인페이지로 나가시겠어요?
             </p>
             <div className="mt-8 grid grid-cols-2 gap-3">
-               <Button variant="outline" size="form" onClick={onLeave}>
+               <Button variant="outline" size="form" onClick={onLeave} disabled={saving}>
                   나가기
                </Button>
-               <Button size="form" onClick={onSaveAndLeave}>
-                  저장하고 나가기
+               <Button size="form" onClick={onSaveAndLeave} disabled={saving}>
+                  {saving ? '저장 중…' : '저장하고 나가기'}
                </Button>
             </div>
          </div>
