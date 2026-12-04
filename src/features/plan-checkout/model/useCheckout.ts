@@ -45,7 +45,9 @@ export function useCheckout(tier: PaidPlanName) {
    const months = isValidMonths(parsed) ? parsed : null;
    const quote = useQuote(tier, months);
    const submitting = pending || leaving;
-   const canSubmit = quote.quote !== null && method !== null && agreed && !submitting;
+   const shownAmount = quote.quote?.amount ?? null;
+   const retryQuote = quote.retry;
+   const canSubmit = shownAmount !== null && method !== null && agreed && !submitting;
 
    // 결제창에서 브라우저의 뒤로 가기로 돌아오면, 떠나기 전의 화면이 그대로 살아날 수 있다. (bfcache)
    useEffect(() => {
@@ -82,20 +84,38 @@ export function useCheckout(tier: PaidPlanName) {
    };
 
    const submit = useCallback(async () => {
-      if (months === null || method === null || !agreed) return;
+      if (months === null || method === null || !agreed || shownAmount === null) return;
 
       setNotice(null);
       await run(async () => {
          try {
             const payment = await preparePayment({ method, planName: tier, months });
-            savePendingOrder({ orderId: payment.orderId, method });
+            // 화면에서 본 금액과 다르면 결제창을 열지 않는다. 새 금액을 다시 받아 보여 주고, 사용자가 다시 누르게 한다.
+            if (payment.amount !== shownAmount) {
+               retryQuote();
+               setNotice({
+                  tone: 'error',
+                  message: '결제 금액이 바뀌었어요.\n새 금액을 확인한 뒤 다시 결제해주세요',
+               });
+               return;
+            }
+            const saved = savePendingOrder({ orderId: payment.orderId, method });
+            // 적어 두지 못한 채 카카오페이로 떠나면, 돌아왔을 때 어느 주문인지 몰라 승인하지 못할 수 있다.
+            if (!saved && method === 'KAKAOPAY') {
+               setNotice({
+                  tone: 'error',
+                  message:
+                     '브라우저 저장소를 쓸 수 없어 카카오페이 결제를 시작하지 못했어요.\n저장소 차단을 풀거나 토스를 이용해주세요',
+               });
+               return;
+            }
             await openPaymentWindow(payment);
             setLeaving(true);
          } catch (error) {
             setNotice(describeFailure(error));
          }
       });
-   }, [run, tier, months, method, agreed]);
+   }, [run, tier, months, method, agreed, shownAmount, retryQuote]);
 
    return {
       monthsText,

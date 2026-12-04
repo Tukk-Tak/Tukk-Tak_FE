@@ -1,6 +1,5 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { refreshPlan } from '@/entities/plan';
 import {
    clearPendingOrder,
    confirmPaymentOnce,
@@ -50,16 +49,18 @@ export function useConfirmPayment() {
    const toast = useToast();
    const query = useSearchParams().toString();
    const [attempt, setAttempt] = useState(0);
-   const [settled, setSettled] = useState<{ attempt: number; failure: ConfirmFailure } | null>(
-      null,
-   );
+   // 어느 주소(query)의 몇 번째 시도가 실패했는지 함께 담는다. 다른 주문의 실패가 확인 중인 화면에 보이지 않게 하려는 것이다.
+   const [settled, setSettled] = useState<{
+      query: string;
+      attempt: number;
+      failure: ConfirmFailure;
+   } | null>(null);
 
    useEffect(() => {
       let ignore = false;
 
+      // 주문 기록 정리와 플랜 갱신은 화면을 떠나도 해야 해서 confirmPaymentOnce가 한다. 여기서는 안내와 이동만 한다.
       const finish = (message: string) => {
-         clearPendingOrder();
-         void refreshPlan();
          toast.show(message, { tone: 'success' });
          router.replace(PAYMENT_DONE_PATH);
       };
@@ -82,8 +83,8 @@ export function useConfirmPayment() {
                return;
             }
             const kind = classify(error);
-            if (kind !== 'retry') clearPendingOrder();
-            setSettled({ attempt, failure: { kind, message: error.message } });
+            if (kind !== 'retry' && payload) clearPendingOrder(payload.orderId);
+            setSettled({ query, attempt, failure: { kind, message: error.message } });
          });
 
       return () => {
@@ -94,6 +95,6 @@ export function useConfirmPayment() {
    const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
    // 지금 시도의 결과가 아직 없으면 확인하는 중이다.
-   const failure = settled?.attempt === attempt ? settled.failure : null;
+   const failure = settled?.query === query && settled.attempt === attempt ? settled.failure : null;
    return { failure, retry };
 }

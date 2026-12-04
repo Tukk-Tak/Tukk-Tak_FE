@@ -9,11 +9,14 @@ export interface PendingOrder {
    method: PaymentMethod;
 }
 
-export function savePendingOrder(order: PendingOrder) {
+// 적어 두었으면 true이다. 토스는 돌아온 주소에 주문번호가 있어 적지 못해도 승인할 수 있지만,
+// 카카오페이는 주소에 주문번호가 없을 수 있어 호출한 쪽이 결과를 확인해야 한다.
+export function savePendingOrder(order: PendingOrder): boolean {
    try {
       window.sessionStorage.setItem(KEY, JSON.stringify(order));
+      return true;
    } catch {
-      // 저장소를 쓸 수 없으면 돌아온 주소의 값만으로 승인한다.
+      return false;
    }
 }
 
@@ -29,7 +32,9 @@ export function readPendingOrder(): PendingOrder | null {
    }
 }
 
-export function clearPendingOrder() {
+// orderId를 넘기면 적어 둔 것이 그 주문일 때만 지운다. (늦게 끝난 승인이 새로 시작한 주문의 기록을 지우지 않게)
+export function clearPendingOrder(orderId?: string) {
+   if (orderId !== undefined && readPendingOrder()?.orderId !== orderId) return;
    try {
       window.sessionStorage.removeItem(KEY);
    } catch {
