@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/Button';
 import { Pagination } from '@/shared/ui/Pagination';
 import { scrollAreaToTop } from '@/shared/ui/ScrollArea';
 import { setBookmarkTotal } from '../model/bookmarkTotalStore';
-import { useBookmarkPage } from '../model/useBookmarkPage';
+import { usePageParam } from '@/shared/lib/usePageParam';
 import { BookmarkEmpty } from './BookmarkEmpty';
 import { BookmarkListSkeleton } from './BookmarkListSkeleton';
 
@@ -17,7 +17,7 @@ const PAGE_SIZE = 6;
 
 function BookmarkContent() {
    const rootRef = useRef<HTMLDivElement>(null);
-   const { page, goToPage, syncPage } = useBookmarkPage();
+   const { page, goToPage, syncPage } = usePageParam();
    const list = useBookmarkedPosts(page, PAGE_SIZE);
 
    // 서버는 범위를 넘은 페이지를 마지막 페이지로 맞춰 주지 않고 빈 목록만 돌려준다.

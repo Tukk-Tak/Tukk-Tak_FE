@@ -15,18 +15,18 @@ import { TermsAgreement } from './TermsAgreement';
 interface PaymentModalProps {
    tier: PaidPlanName;
    onClose: () => void;
-   // 제목 문구. 마이페이지의 연장처럼 다른 곳에서 쓸 때 바꾼다. 기본은 첫 결제 문구이다.
-   title?: string;
+   // 이용 중인 플랜의 연장인지. 문구와 요약 항목이 달라지고, 결제 흐름은 첫 결제와 같다.
+   extension?: boolean;
 }
 
 // 플랜 결제 모달. 요금제 페이지의 첫 결제와 마이페이지의 연장에서 함께 쓰도록 만들었다.
 // 열 때마다 새로 그려서 입력값이 처음 상태로 시작한다.
 // 이용 시작일은 서버가 정한다. (남은 이용권이 있으면 그 뒤에 이어진다.)
-// TODO: 마이페이지 연장 흐름에 연결한다.
-export function PaymentModal({ tier, onClose, title }: PaymentModalProps) {
+export function PaymentModal({ tier, onClose, extension = false }: PaymentModalProps) {
    const titleId = useId();
    const checkout = useCheckout(tier);
    const { quote } = checkout.quote;
+   const action = extension ? '연장하기' : '시작하기';
 
    // 결제를 준비하는 중에는 닫지 못하게 한다. (닫고 난 뒤에 결제창이 갑자기 열리는 것을 막는다.)
    const handleClose = () => {
@@ -46,7 +46,7 @@ export function PaymentModal({ tier, onClose, title }: PaymentModalProps) {
             <div className="space-y-6 p-6 pt-14 md:p-10">
                <div>
                   <h2 id={titleId} className="text-2xl font-bold text-black">
-                     {title ?? `${tier} 플랜을 시작할까요?`}
+                     {`${tier} 플랜을 ${extension ? '연장' : '시작'}할까요?`}
                   </h2>
                   <p className="mt-2 text-sm text-black/50">몇 개월 이용할지 입력해주세요.</p>
                </div>
@@ -68,6 +68,7 @@ export function PaymentModal({ tier, onClose, title }: PaymentModalProps) {
                   checked={checkout.agreed}
                   disabled={checkout.submitting}
                   onChange={checkout.changeAgreed}
+                  extension={extension}
                />
             </div>
 
@@ -78,6 +79,7 @@ export function PaymentModal({ tier, onClose, title }: PaymentModalProps) {
                   loading={checkout.quote.loading}
                   error={checkout.quote.error}
                   onRetry={checkout.quote.retry}
+                  extension={extension}
                />
 
                <div className="mt-auto">
@@ -109,8 +111,8 @@ export function PaymentModal({ tier, onClose, title }: PaymentModalProps) {
                      {checkout.submitting
                         ? '결제 중'
                         : quote === null
-                          ? '결제하고 시작하기'
-                          : `${formatWon(quote.amount)} 결제하고 시작하기`}
+                          ? `결제하고 ${action}`
+                          : `${formatWon(quote.amount)} 결제하고 ${action}`}
                   </Button>
                </div>
             </div>
