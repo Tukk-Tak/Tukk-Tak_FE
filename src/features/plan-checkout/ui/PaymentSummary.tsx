@@ -1,7 +1,8 @@
-import { addDays, formatDotDate, getTodayKst, parseIsoDate, toIsoDate } from '@/shared/lib/date';
+import { addDays, formatDotDate, parseIsoDate } from '@/shared/lib/date';
 import { formatWon } from '@/shared/lib/formatWon';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
+import { startsAfterToday } from '../model/period';
 import type { PaymentQuote } from '../types';
 
 interface PaymentSummaryProps {
@@ -44,7 +45,7 @@ export function PaymentSummary({
    extension = false,
 }: PaymentSummaryProps) {
    // 연장은 항상 뒤에 이어지므로 따로 알리지 않는다.
-   const startsLater = !extension && quote !== null && quote.startDate > toIsoDate(getTodayKst());
+   const startsLater = !extension && quote !== null && startsAfterToday(quote.startDate);
 
    return (
       <div>

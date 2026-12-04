@@ -6,6 +6,7 @@ import { formatWon } from '@/shared/lib/formatWon';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { Modal } from '@/shared/ui/Modal';
+import { startsAfterToday } from '../model/period';
 import { useCheckout } from '../model/useCheckout';
 import { MonthsField } from './MonthsField';
 import { PaymentMethodField } from './PaymentMethodField';
@@ -69,6 +70,7 @@ export function PaymentModal({ tier, onClose, extension = false }: PaymentModalP
                   disabled={checkout.submitting}
                   onChange={checkout.changeAgreed}
                   extension={extension}
+                  startsLater={quote !== null && startsAfterToday(quote.startDate)}
                />
             </div>
 
