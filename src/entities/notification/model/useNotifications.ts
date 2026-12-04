@@ -24,6 +24,12 @@ const time = (item: NotificationData) => {
 };
 const byNewest = (a: NotificationData, b: NotificationData) => time(b) - time(a);
 
+// 알림의 "지금 내용"을 구분하는 값. 서버는 같은 글의 댓글·좋아요 알림을 새로 만들지 않고 기존 알림을 갱신해서("OO님 외 N명이 …")
+// 같은 id로 다시 내려준다. 그래서 읽음·삭제를 기억할 때 id만 쓰면 갱신된 알림까지 읽음으로 덮거나 숨기게 된다.
+// 시각이나 문구가 달라지면 다른 내용으로 보고 서버 값을 그대로 따른다.
+const versionOf = (item: NotificationData) =>
+   JSON.stringify([item.id, item.createdAt, item.message]);
+
 // 실패했을 때 사용자에게 보여 줄 문구. 로그인 시간이 지난 경우는 apiClient가 이미 안내했으므로 null이다.
 function failureMessage(error: unknown): string | null {
    return isUnauthorizedError(error) ? null : toApiError(error).message;
@@ -43,12 +49,12 @@ export function useNotifications() {
    const [pendingUnread, setPendingUnread] = useState(false);
    // 같은 알림의 삭제 요청이 두 번 가지 않게 하는 동기 가드
    const deletingRef = useRef(new Set<string>());
-   // 이 화면에서 읽음으로 바꾼 알림 id. 읽음 처리 전에 시작된 목록 응답이 늦게 도착해도 읽은 알림이 다시 신규로 보이지 않게,
-   // 목록을 저장할 때 이 id는 읽음으로 덮어쓴다. (한 번 읽은 알림은 다시 읽지 않음이 되지 않는다.)
-   const readIdsRef = useRef(new Set<string>());
-   // 이 화면에서 지운 알림 id. 지우기 전에 시작된 목록 응답이 늦게 도착해도 지운 알림이 다시 나타나지 않게, 목록을 저장할 때 이 id는 뺀다.
+   // 이 화면에서 읽음으로 바꾼 알림(versionOf). 읽음 처리 전에 시작된 목록 응답이 늦게 도착해도 읽은 알림이 다시 신규로 보이지 않게,
+   // 목록을 저장할 때 같은 내용이면 읽음으로 덮어쓴다. (갱신된 알림은 내용이 달라서 서버 값대로 다시 신규가 된다.)
+   const readVersionsRef = useRef(new Set<string>());
+   // 이 화면에서 지운 알림(versionOf). 지우기 전에 시작된 목록 응답이 늦게 도착해도 지운 알림이 다시 나타나지 않게, 목록을 저장할 때 같은 내용은 뺀다.
    // (지우기에 실패해 되살릴 때는 여기서도 뺀다.)
-   const removedIdsRef = useRef(new Set<string>());
+   const removedVersionsRef = useRef(new Set<string>());
    // "읽지 않은 알림이 있는지" 확인 요청의 번호. 확인이 겹쳤을 때 가장 마지막 요청의 결과만 반영한다.
    const existsRequestRef = useRef(0);
 
@@ -95,9 +101,11 @@ export function useNotifications() {
             if (ignore) return;
             // 응답을 받기 전에 이 화면에서 지운 알림은 빼고, 읽음으로 바꾼 알림은 읽음으로 덮어쓴다.
             const items = received
-               .filter((item) => !removedIdsRef.current.has(item.id))
+               .filter((item) => !removedVersionsRef.current.has(versionOf(item)))
                .map((item) =>
-                  item.isNew && readIdsRef.current.has(item.id) ? { ...item, isNew: false } : item,
+                  item.isNew && readVersionsRef.current.has(versionOf(item))
+                     ? { ...item, isNew: false }
+                     : item,
                );
             setLoaded({ request, items, message: null });
          })
@@ -141,7 +149,7 @@ export function useNotifications() {
          if (!target || deletingRef.current.has(id)) return null;
 
          deletingRef.current.add(id);
-         removedIdsRef.current.add(id);
+         removedVersionsRef.current.add(versionOf(target));
          setLoaded((prev) =>
             prev?.items ? { ...prev, items: prev.items.filter((item) => item.id !== id) } : prev,
          );
@@ -154,7 +162,7 @@ export function useNotifications() {
                refresh();
             } else {
                // 되살리는 알림은 이후 목록 응답에서도 빼지 않는다.
-               removedIdsRef.current.delete(id);
+               removedVersionsRef.current.delete(versionOf(target));
                // 삭제하는 사이에 목록을 다시 받아 이미 이 알림이 들어와 있으면 중복해서 되살리지 않는다.
                setLoaded((prev) =>
                   prev?.items && !prev.items.some((item) => item.id === target.id)
@@ -181,12 +189,12 @@ export function useNotifications() {
          if (error instanceof ApiError && error.status === 404) refresh();
          return failureMessage(error);
       }
-      const removed = new Set(ids);
+      const removed = new Set(items.map(versionOf));
       // 지우기 전에 시작된 목록 응답이 늦게 도착해도 지운 알림이 되살아나지 않게 기록해 둔다.
-      for (const id of ids) removedIdsRef.current.add(id);
+      for (const version of removed) removedVersionsRef.current.add(version);
       setLoaded((prev) =>
          prev?.items
-            ? { ...prev, items: prev.items.filter((item) => !removed.has(item.id)) }
+            ? { ...prev, items: prev.items.filter((item) => !removed.has(versionOf(item))) }
             : prev,
       );
       return null;
@@ -198,20 +206,24 @@ export function useNotifications() {
       // 드롭다운을 닫는 것이 "새 알림을 봤다"는 뜻이다. (열 때 목록을 새로 받으므로 그 알림은 목록에 들어 있다.)
       setPendingUnread(false);
 
-      const unreadIds = items.filter((item) => item.isNew).map((item) => item.id);
-      if (unreadIds.length === 0) return;
+      const unread = items.filter((item) => item.isNew);
+      if (unread.length === 0) return;
 
-      for (const id of unreadIds) readIdsRef.current.add(id);
+      for (const item of unread) readVersionsRef.current.add(versionOf(item));
       setLoaded((prev) =>
          prev?.items
             ? { ...prev, items: prev.items.map((item) => ({ ...item, isNew: false })) }
             : prev,
       );
-      void Promise.allSettled(unreadIds.map((id) => markNotificationRead(id))).then((results) => {
-         results.forEach((result, index) => {
-            if (result.status === 'rejected') readIdsRef.current.delete(unreadIds[index]);
-         });
-      });
+      void Promise.allSettled(unread.map((item) => markNotificationRead(item.id))).then(
+         (results) => {
+            results.forEach((result, index) => {
+               if (result.status === 'rejected') {
+                  readVersionsRef.current.delete(versionOf(unread[index]));
+               }
+            });
+         },
+      );
    }, [items]);
 
    return {
