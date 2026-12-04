@@ -40,12 +40,15 @@ export function useReplies(
    // 가장 마지막에 시작한 요청. 먼저 시작한 요청을 기다리던 쪽도 마지막 요청이 끝날 때까지 기다리게 한다.
    // (답글을 등록하고 기다리는 사이 실시간 갱신이 겹쳐도, 새 답글이 보인 뒤에 입력창이 닫힌다.)
    const latestRef = useRef<Promise<void>>(Promise.resolve());
+   // 마지막으로 시작한 요청의 응답을 아직 기다리는 중인지. (조용한 갱신은 status를 바꾸지 않아서 따로 기억한다.)
+   const inFlightRef = useRef(false);
 
    // 불러오기를 끝낼 때까지 기다리고, 실패해도 던지지 않는다. (실패는 status로 알린다.)
    // quiet: 실시간 갱신. 불러오는 표시를 띄우지 않고, 실패해도 보던 답글을 둔다.
    const load = useCallback(
       (quiet = false): Promise<void> => {
          const request = ++requestRef.current;
+         inFlightRef.current = true;
          setState((prev) =>
             quiet ? prev : { ...prev, expanded: true, status: 'loading', message: null },
          );
@@ -54,6 +57,7 @@ export function useReplies(
             try {
                const items = await getReplies(postId, rootId);
                if (request !== requestRef.current) return latestRef.current;
+               inFlightRef.current = false;
                setState((prev) => ({
                   ...prev,
                   items,
@@ -64,6 +68,7 @@ export function useReplies(
                }));
             } catch (error) {
                if (request !== requestRef.current) return latestRef.current;
+               inFlightRef.current = false;
                setState((prev) =>
                   // 조용한 갱신의 실패는 알리지 않는다. 다만 보여 줄 답글을 아직 한 번도 받지 못했다면 오류를 알려야 한다.
                   quiet && prev.loaded
@@ -89,10 +94,10 @@ export function useReplies(
       seenVersionRef.current = remoteVersion;
 
       const current = stateRef.current;
-      if (current.expanded) void load(true);
-      else if (current.loaded || current.status === 'loading') {
-         setState((prev) => ({ ...prev, stale: true }));
-      }
+      // 응답을 기다리는 중이면 접혀 있어도 새로 요청한다. 먼저 보낸 요청은 변화 전의 답글을 담아 올 수 있어서,
+      // 그 응답은 버려야 한다. (기다리는 동안 다시 펼쳐도 새 답글이 보인다.)
+      if (current.expanded || inFlightRef.current) void load(true);
+      else if (current.loaded) setState((prev) => ({ ...prev, stale: true }));
    }, [remoteVersion, load]);
 
    const expand = useCallback(() => {
