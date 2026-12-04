@@ -15,7 +15,12 @@ import { ReplyList } from './ReplyList';
 // 삭제된 댓글에는 서버가 답글을 받지 않으므로(404), 남은 답글에도 답글 버튼을 보여 주지 않는다.
 export function CommentItem({ comment }: { comment: CommentView }) {
    const ui = useCommentUi();
-   const replies = useReplies(comment.postId, comment.id, comment.replyCount);
+   const replies = useReplies(
+      comment.postId,
+      comment.id,
+      comment.replyCount,
+      ui.remoteVersionOf(comment.id),
+   );
    const rootDeleted = comment.status === 'deleted';
 
    // 답글 입력창은 로그인한 사용자에게만, 삭제되지 않은 댓글에만 보인다. (삭제된 댓글에는 서버가 답글을 받지 않는다.)
