@@ -5,7 +5,7 @@
 import { BLOCK_IMAGE_TYPES, IMAGE_MAX_BYTES } from './limits';
 
 const filesByUrl = new Map<string, File>();
-const urlsByFile = new Map<string, string>();
+const urlsByFile = new Map<File, string>();
 
 const IMAGE_TYPE_ERROR = '올릴 수 없는 파일이에요. png, jpg, jpeg 이미지만 올려 주세요.';
 const IMAGE_SIZE_ERROR = '사진은 최대 5MB까지 올릴 수 있어요.';
@@ -17,14 +17,14 @@ export function getImageFileError(file: File): string | null {
    return null;
 }
 
-// 파일의 임시 주소를 만든다. 같은 파일을 다시 고르면 같은 주소를 돌려줘서, 저장할 때 한 번만 올라간다.
+// 파일의 임시 주소를 만든다. 같은 File 객체에는 같은 주소를 돌려줘서, 저장할 때 한 번만 올라간다.
+// 이름·크기·수정 시각이 같아도 다른 사진일 수 있어서, 그 값들로는 같은 파일인지 판단하지 않는다.
 export function createImageUrl(file: File): string {
-   const key = `${file.name}|${file.size}|${file.lastModified}`;
-   const existing = urlsByFile.get(key);
+   const existing = urlsByFile.get(file);
    if (existing) return existing;
 
    const url = URL.createObjectURL(file);
-   urlsByFile.set(key, url);
+   urlsByFile.set(file, url);
    filesByUrl.set(url, file);
    return url;
 }

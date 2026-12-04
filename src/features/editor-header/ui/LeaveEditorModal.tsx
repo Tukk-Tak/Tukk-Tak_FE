@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 
 interface LeaveEditorModalProps {
-   onClose: () => void; // X 버튼, Esc: 에디터에 그대로 머문다.
+   onClose: () => void; // X 버튼, Esc: 에디터에 그대로 머문다. 저장 중에도 닫을 수 있다.
    onLeave: () => void; // 저장하지 않고 나간다.
    onSaveAndLeave: () => void;
    saving: boolean; // 저장하는 동안에는 버튼을 누를 수 없다.

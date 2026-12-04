@@ -3,7 +3,7 @@
 import { Redo2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { Button } from '@/shared/ui/Button';
 import type { EditorMode } from '../types';
@@ -64,10 +64,22 @@ export function EditorHeader({
       setLeaveModalOpen(true);
    };
 
+   // "저장하고 나가기"를 누른 뒤 저장이 끝나기를 기다리는지. 그사이에 모달을 닫으면 나가기를 취소한다.
+   const leavingRef = useRef(false);
+
+   const closeLeaveModal = () => {
+      leavingRef.current = false;
+      setLeaveModalOpen(false);
+   };
+
    const saveAndLeave = async () => {
+      leavingRef.current = true;
+      const saved = await onSave();
+      // 나가기를 취소했으면 저장만 하고 에디터에 남는다.
+      if (!leavingRef.current) return;
       // 실패하면 모달을 닫고 에디터에 남는다. 이유는 토스트로 보여 준다.
-      if (await onSave()) router.push(HOME_PATH);
-      else setLeaveModalOpen(false);
+      if (saved) router.push(HOME_PATH);
+      else closeLeaveModal();
    };
 
    return (
@@ -128,7 +140,7 @@ export function EditorHeader({
 
          {leaveModalOpen && (
             <LeaveEditorModal
-               onClose={() => setLeaveModalOpen(false)}
+               onClose={closeLeaveModal}
                onLeave={() => router.push(HOME_PATH)}
                onSaveAndLeave={() => void saveAndLeave()}
                saving={saving}
