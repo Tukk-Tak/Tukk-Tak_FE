@@ -1,12 +1,36 @@
 import type { PaidPlanName } from '@/shared/config/plans';
-import type { YmdDate } from '@/shared/lib/date';
 
 export type PaymentMethod = 'TOSS' | 'KAKAOPAY';
 
-export interface PayPlanPayload {
-   tier: PaidPlanName;
+// 결제 전에 서버가 계산해 주는 금액과 이용 기간
+export interface PaymentQuote {
+   planName: PaidPlanName;
    months: number;
-   method: PaymentMethod;
-   // 이용 시작일. 없으면 오늘이다. (마이페이지에서 연장할 때는 현재 만료일 다음 날부터 시작한다.)
-   startDate?: YmdDate;
+   monthlyPrice: number;
+   amount: number;
+   // YYYY-MM-DD. 종료일은 그날까지 이용할 수 있는 마지막 날이다.
+   startDate: string;
+   endDate: string;
+}
+
+// 결제 준비 결과. 결제창을 여는 데 필요한 값이다.
+export type PreparedPayment = {
+   orderId: string;
+   orderName: string;
+   amount: number;
+} & ({ method: 'TOSS' } | { method: 'KAKAOPAY'; redirectPcUrl: string; redirectMobileUrl: string });
+
+// 결제 승인 요청. 결제창에서 돌아올 때 받은 값이다.
+export type ConfirmPayload =
+   | { method: 'TOSS'; orderId: string; paymentKey: string; amount: number }
+   | { method: 'KAKAOPAY'; orderId: string; pgToken: string };
+
+// 승인이 끝난 결제
+export interface ConfirmedPayment {
+   orderId: string;
+   planName: PaidPlanName;
+   months: number;
+   amount: number;
+   startDate: string;
+   endDate: string;
 }

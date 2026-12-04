@@ -22,6 +22,10 @@ ENV NEXT_PUBLIC_API_URL=$API_URL
 ARG GOOGLE_CLIENT_ID
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 
+# 토스 결제창에 쓰는 클라이언트 키. 공개되어도 되는 값이다. (시크릿 키는 백엔드만 가진다.) 비어 있으면 토스로 결제할 수 없다.
+ARG TOSS_CLIENT_KEY
+ENV NEXT_PUBLIC_TOSS_CLIENT_KEY=$TOSS_CLIENT_KEY
+
 # 오류 보고(Sentry). DSN은 공개되어도 되는 값이라 빌드 인자로 받는다. 비어 있으면 오류를 보고하지 않는다.
 # SENTRY_RELEASE는 어느 배포에서 난 오류인지 구분하는 이름(커밋 해시)이다.
 ARG SENTRY_DSN
