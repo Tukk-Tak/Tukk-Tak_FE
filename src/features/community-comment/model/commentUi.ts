@@ -23,6 +23,8 @@ export interface CommentUi {
    highlight: (id: string) => void;
    // 댓글·답글을 쓰거나 지운 뒤 목록(개수)을 다시 불러온다.
    refresh: () => void;
+   // 이 스레드의 답글에 실시간 변화가 알려진 횟수. 올라가면 스레드가 답글을 다시 확인한다.
+   remoteVersionOf: (rootId: string) => number;
    // 로그인하지 않은 사용자가 로그인이 필요한 동작을 눌렀을 때
    requireLogin: () => void;
 }

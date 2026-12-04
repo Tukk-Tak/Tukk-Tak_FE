@@ -11,6 +11,8 @@ type CommentsState =
 
 interface Settled {
    key: string;
+   // 실시간 갱신 횟수를 뺀 조건. 같으면 "같은 화면을 다시 받은 것"이다.
+   base: string;
    postId: string;
    outcome: { data: CommentPage } | { message: string };
 }
@@ -21,12 +23,15 @@ interface Settled {
 // viewer는 지금 보는 사람을 구분하는 값이다. 세션을 아직 확인하지 못했으면 null이다.
 // 응답의 내 댓글(삭제 버튼)·비공개 열람 여부는 요청한 사용자 기준이라, 로그인·로그아웃하면 낡은 값이 된다.
 // 그래서 세션 확인이 끝난 뒤 viewer가 바뀌면 다시 받는다. (viewerChanges가 올라가면 열려 있던 답글 목록도 새로 시작하게 쓴다.)
+// refreshQuietly는 다른 사람의 변화를 실시간으로 알았을 때 쓴다. 지금 목록을 보여 둔 채 다시 받고, 실패해도 보던 목록을 그대로 둔다.
+//
 // 댓글은 로그인하지 않아도 볼 수 있으므로, 세션 확인을 기다리지 않고 바로 요청한다.
 // 처음 세션 확인이 끝났을 때는, 이미 보낸 요청이 확인된 결과와 같은 쪽(토큰을 붙였는지)이면 다시 받지 않고,
 // 어긋났을 때만 다시 받는다. (세션을 확인하는 사이에 다른 탭에서 로그아웃했거나 토큰이 만료돼 로그인이 풀린 경우)
 export function useComments(postId: string, page: number, viewer: string | null) {
    const [attempt, setAttempt] = useState(0);
    const [viewerChanges, setViewerChanges] = useState(0);
+   const [remoteChanges, setRemoteChanges] = useState(0);
    const [settled, setSettled] = useState<Settled | null>(null);
    const lastViewerRef = useRef<string | null>(null);
    // 가장 최근 요청을 로그인 토큰을 붙여서 보냈는지. (아직 요청을 보내기 전이면 null)
@@ -42,7 +47,8 @@ export function useComments(postId: string, page: number, viewer: string | null)
       if (changed) setViewerChanges((count) => count + 1);
    }, [viewer]);
 
-   const key = JSON.stringify([postId, page, attempt, viewerChanges]);
+   const base = JSON.stringify([postId, page, attempt, viewerChanges]);
+   const key = JSON.stringify([base, remoteChanges]);
 
    useEffect(() => {
       let ignore = false;
@@ -51,11 +57,16 @@ export function useComments(postId: string, page: number, viewer: string | null)
       sentWithTokenRef.current = getAccessToken() !== null;
       getComments(postId, { page })
          .then((data) => {
-            if (!ignore) setSettled({ key, postId, outcome: { data } });
+            if (!ignore) setSettled({ key, base, postId, outcome: { data } });
          })
          .catch((error: unknown) => {
-            if (!ignore)
-               setSettled({ key, postId, outcome: { message: toApiError(error).message } });
+            if (ignore) return;
+            setSettled((prev) =>
+               // 같은 화면을 실시간 갱신으로 다시 받다가 실패했다면, 받아 둔 목록을 그대로 쓴다.
+               prev && prev.base === base && 'data' in prev.outcome
+                  ? { ...prev, key }
+                  : { key, base, postId, outcome: { message: toApiError(error).message } },
+            );
          });
 
       return () => {
@@ -67,6 +78,7 @@ export function useComments(postId: string, page: number, viewer: string | null)
 
    // 오류에서 다시 시도하는 것과 쓰기·삭제 뒤 새로고침을 같은 동작으로 쓴다.
    const reload = useCallback(() => setAttempt((count) => count + 1), []);
+   const refreshQuietly = useCallback(() => setRemoteChanges((count) => count + 1), []);
 
    let state: CommentsState = { status: 'loading' };
    if (settled && settled.key === key) {
@@ -78,5 +90,5 @@ export function useComments(postId: string, page: number, viewer: string | null)
       state = { status: 'success', data: settled.outcome.data, refreshing: true };
    }
 
-   return { ...state, reload, viewerChanges };
+   return { ...state, reload, refreshQuietly, viewerChanges };
 }

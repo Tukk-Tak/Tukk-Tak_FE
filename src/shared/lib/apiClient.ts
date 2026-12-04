@@ -37,6 +37,13 @@ interface JsonRequestOptions extends ApiRequestOptions {
    keepSessionOnCodes?: string[];
 }
 
+// 실시간 구독(SSE) 요청 옵션
+interface StreamOptions {
+   signal?: AbortSignal;
+   // 로그인 토큰을 붙일지. 기본은 붙인다.
+   auth?: boolean;
+}
+
 // 백엔드가 모든 응답에 쓰는 공통 모양. 성공이면 data에 결과가, 실패면 code·message에 이유가 담긴다.
 interface ApiEnvelope<T> {
    timestamp?: string;
@@ -244,14 +251,17 @@ async function requestJson<T>(
 // 연결에 성공하면 본문을 읽기 전의 Response를 돌려주고, 호출한 쪽이 body를 끝까지 읽는다. (읽는 일은 sse.ts의 readSse가 한다.)
 // 실패는 다른 요청과 같은 ApiError이고, 토큰을 붙였는데 401이면 전역 401 처리(로그아웃 안내)도 함께 한다.
 // 호출한 쪽이 signal로 취소하면 ApiError로 바꾸지 않고 그대로(AbortError) 던진다.
+// auth가 false면 토큰 없이 연결한다. (누구나 볼 수 있는 구독은 만료 토큰 때문에 재발급·로그아웃이 일어날 이유가 없다.)
 async function requestStream(
    path: string,
-   { signal }: { signal?: AbortSignal } = {},
+   { signal, auth = true }: StreamOptions = {},
 ): Promise<Response> {
-   let token = getAccessToken();
+   let token = auth ? getAccessToken() : null;
 
    const send = async (sendToken: string | null): Promise<Response> => {
-      const headers = new Headers({ Accept: 'text/event-stream' });
+      // JSON도 받는다고 알린다. 이벤트 스트림만 받는다고 하면 서버가 실패 안내(JSON)를 만들지 못해, 없는 글(404)이 본문 없는 500으로 온다.
+      // 그러면 다시 시도해도 소용없는 오류인지 알 수 없어 계속 재연결하게 된다.
+      const headers = new Headers({ Accept: 'text/event-stream, application/json' });
       if (sendToken) headers.set('Authorization', `Bearer ${sendToken}`);
       try {
          return await fetch(apiUrl(path), { headers, signal, cache: 'no-store' });
@@ -379,7 +389,7 @@ export function apiFetch<T>(
 }
 
 // 서버가 연결을 열어 둔 채 이벤트를 흘려보내는 요청(SSE). requestStream의 설명을 따른다.
-export function apiStream(path: string, options: { signal?: AbortSignal } = {}): Promise<Response> {
+export function apiStream(path: string, options: StreamOptions = {}): Promise<Response> {
    return reported('GET', path, () => requestStream(path, options));
 }
 
