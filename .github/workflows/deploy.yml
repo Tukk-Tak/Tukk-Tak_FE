@@ -28,6 +28,7 @@ jobs:
               build-args: |
                  API_URL=${{ secrets.API_URL }}
                  GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+                 TOSS_CLIENT_KEY=${{ secrets.TOSS_CLIENT_KEY }}
                  SENTRY_DSN=${{ secrets.SENTRY_DSN }}
                  SENTRY_RELEASE=${{ github.sha }}
               # 소스맵 업로드용 토큰은 build-args가 아니라 시크릿으로 넘긴다. (이미지 기록에 남지 않는다.)
