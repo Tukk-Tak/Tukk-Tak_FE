@@ -1,9 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { toApiError } from '@/shared/lib/apiClient';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
-import { resetPassword } from '../api/resetPassword';
+import { resetPassword, type ResetPasswordPayload } from '../api/resetPassword';
+import { PASSWORD_RESET_ERROR } from './errorCodes';
 
-// 새 비밀번호 저장 요청. 중복 제출을 막고, 실패하면 이유를 error로 남긴다. 성공하면 true를 돌려준다.
+// expired: 재설정 토큰을 더 쓸 수 없어 인증부터 다시 해야 한다.
+export type ResetResult =
+   { status: 'done' } | { status: 'expired'; message: string } | { status: 'failed' };
+
+// 새 비밀번호 저장 요청. 중복 제출을 막고, 다시 시도할 수 있는 실패는 이유를 error로 남긴다.
 export function useResetSubmit() {
    const { run, pending } = useSingleFlight();
    const [error, setError] = useState<string | null>(null);
@@ -12,19 +17,24 @@ export function useResetSubmit() {
    const generationRef = useRef(0);
 
    const submit = useCallback(
-      async (email: string, password: string): Promise<boolean> => {
+      async (payload: ResetPasswordPayload): Promise<ResetResult> => {
          setError(null);
          const generation = generationRef.current;
-         const result = await run(async () => {
+         const result = await run(async (): Promise<ResetResult> => {
             try {
-               await resetPassword(email, password);
-               return true;
+               await resetPassword(payload);
+               return { status: 'done' };
             } catch (caught) {
-               if (generation === generationRef.current) setError(toApiError(caught).message);
-               return false;
+               const { code, message } = toApiError(caught);
+               // 토큰이 끝난 것은 그 사이에 입력을 고쳤어도 달라지지 않는다.
+               if (code === PASSWORD_RESET_ERROR.TOKEN_INVALID) {
+                  return { status: 'expired', message };
+               }
+               if (generation === generationRef.current) setError(message);
+               return { status: 'failed' };
             }
          });
-         return result === true;
+         return result ?? { status: 'failed' };
       },
       [run],
    );

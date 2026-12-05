@@ -10,6 +10,8 @@ export const CREATE_WITH_AI_PATH = '/create?start=ai';
 
 export const LOGIN_PATH = '/login';
 
+export const SIGNUP_PATH = '/signup';
+
 // 마이페이지 회원 정보 조회. 회원 정보 수정을 취소하거나 저장하면 이 주소로 돌아온다.
 export const PROFILE_PATH = '/mypage/profile';
 
