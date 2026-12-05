@@ -16,7 +16,10 @@ function PaymentsContent() {
          {status === 'loading' && <CardSkeleton />}
          {status === 'error' && <LoadError message={message} onRetry={retry} />}
          {status === 'ready' && <CurrentPlanCard subscription={subscription} />}
-         <PaymentHistory showPricingLink={subscription?.current.planName === 'FREE'} />
+         {/* 구독 조회에 실패하면 FREE인지 알 수 없지만, 요금제로 가는 길은 막지 않는다. (확인 중에는 버튼이 나타났다 사라지지 않게 숨긴다.) */}
+         <PaymentHistory
+            showPricingLink={status === 'error' || subscription?.current.planName === 'FREE'}
+         />
       </div>
    );
 }
