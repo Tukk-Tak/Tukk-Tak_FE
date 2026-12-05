@@ -1,6 +1,7 @@
 import { createStore } from 'zustand';
 import { createSection, type BlockType } from '@/entities/block';
 import type { SiteContent, ThemeConfig } from '@/entities/site';
+import { createId } from '@/shared/lib/createId';
 import {
    addSection,
    changeVariant,
@@ -19,16 +20,13 @@ const MAX_HISTORY = 50;
 // 글자를 입력할 때 마지막 입력 뒤 이 시간 안에 이어서 입력하면 한 번의 편집으로 묶는다.
 const TYPING_IDLE_MS = 1000;
 
-// 새 줄과 블록의 id. 브라우저에서 동작이 일어날 때만 만들어진다.
-function newId(prefix: string) {
-   return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
-}
-
 export interface EditorSiteState {
    // 지금 편집 중인 사이트 내용
    site: SiteContent;
-   // 처음 불러온 내용. 지금 내용과 다르면(참조가 다르면) 저장하지 않은 변경이 있는 것이다.
-   initialSite: SiteContent;
+   // 마지막으로 저장한 내용(저장 전에는 처음 불러온 내용). 지금 내용과 다르면(참조가 다르면) 저장하지 않은 변경이 있는 것이다.
+   savedSite: SiteContent;
+   // 저장에 성공하면 그때 보낸 내용을 알려 준다. 되돌리기 기록은 그대로 둔다.
+   markSaved: (site: SiteContent) => void;
    // 되돌리기 기록. past 는 오래된 것부터, future 는 다시하기로 돌아갈 것을 가까운 것부터 앞에 둔다.
    // 기록에는 사이트 내용 객체를 그대로 쌓는다. 바뀌지 않은 줄과 블록은 같은 객체를 함께 쓰므로 메모리가 많이 들지 않는다.
    past: SiteContent[];
@@ -92,7 +90,12 @@ export function createEditorSiteStore(initialSite: SiteContent) {
 
       return {
          site: initialSite,
-         initialSite,
+         savedSite: initialSite,
+         markSaved: (site) => {
+            // 저장한 시점에서 되돌리기가 한 단계로 묶이지 않게, 이어지던 글자 입력 묶음을 끊는다.
+            typing = null;
+            set({ savedSite: site });
+         },
          past: [],
          future: [],
 
@@ -129,20 +132,20 @@ export function createEditorSiteStore(initialSite: SiteContent) {
          },
 
          addSection: (type, variant) => {
-            const section = createSection(type, variant, newId('section'));
+            const section = createSection(type, variant, createId('section'));
             const before = get().site.rows;
-            updateRows((rows) => addSection(rows, section, newId('row')));
+            updateRows((rows) => addSection(rows, section, createId('row')));
             return get().site.rows === before ? null : section.id;
          },
          removeSection: (sectionId) => updateRows((rows) => removeSection(rows, sectionId)),
          moveSectionToRow: (sectionId, targetRowId, position) =>
             updateRows((rows) =>
-               moveSectionToRow(rows, sectionId, targetRowId, position, newId('row')),
+               moveSectionToRow(rows, sectionId, targetRowId, position, createId('row')),
             ),
          pairSection: (sectionId, targetRowId) =>
             updateRows((rows) => pairSection(rows, sectionId, targetRowId)),
          swapRow: (rowId) => updateRows((rows) => swapRow(rows, rowId)),
-         unpairRow: (rowId) => updateRows((rows) => unpairRow(rows, rowId, newId('row'))),
+         unpairRow: (rowId) => updateRows((rows) => unpairRow(rows, rowId, createId('row'))),
          updateContent: (sectionId, patch) => {
             const { site } = get();
             const rows = updateSectionContent(site.rows, sectionId, patch);
@@ -158,7 +161,7 @@ export function createEditorSiteStore(initialSite: SiteContent) {
             if (!unchanged) commit({ ...site, theme: { ...site.theme, ...patch } });
          },
          setVariant: (sectionId, variant) => {
-            const result = changeVariant(get().site.rows, sectionId, variant, newId('row'));
+            const result = changeVariant(get().site.rows, sectionId, variant, createId('row'));
             updateRows(() => result.rows);
             return result.unpaired;
          },

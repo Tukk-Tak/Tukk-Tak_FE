@@ -24,3 +24,14 @@ export interface SiteContent {
    theme: ThemeConfig;
    rows: Row[];
 }
+
+// 사이트의 배포 상태. DRAFT는 배포 전, PUBLISHED는 배포된 상태이다.
+export type SiteStatus = 'DRAFT' | 'PUBLISHED';
+
+// 저장된 사이트 하나
+export interface SiteDetail {
+   siteId: number;
+   siteStatus: SiteStatus;
+   lastSavedAt: string;
+   content: SiteContent;
+}

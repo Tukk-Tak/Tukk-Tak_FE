@@ -1,4 +1,4 @@
-export { EditorSiteProvider, useEditorSite } from './model/EditorSiteContext';
+export { EditorSiteProvider, useEditorSite, useEditorSiteStore } from './model/EditorSiteContext';
 export {
    findSection,
    getPairStatus,

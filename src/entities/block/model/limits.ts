@@ -35,6 +35,6 @@ export const BLOCK_LIMITS = {
 // 사진 크기(scale) 조절 범위. 1이 사진 전체가 보이는 기본 상태이고, 더 키우면 가운데 부분이 확대된다.
 export const IMAGE_SCALE = { min: 1, max: 2, step: 0.05 } as const;
 
-// 올릴 수 있는 사진 형식. AI 초안의 참고 이미지와 같다.
-// TODO: 파일 크기 제한은 백엔드와 정해서 채운다. (지금은 형식만 검사한다.)
+// 올릴 수 있는 사진 형식과 크기. 서버의 사진 업로드 API와 같은 기준이다. (형식은 AI 초안의 참고 이미지와 같다.)
 export const BLOCK_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const;
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;

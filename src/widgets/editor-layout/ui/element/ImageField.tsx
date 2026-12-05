@@ -2,9 +2,10 @@
 
 import { Plus } from 'lucide-react';
 import { useRef, useState, type DragEvent } from 'react';
-import { BLOCK_IMAGE_TYPES, type BlockImage } from '@/entities/block';
+import { BLOCK_IMAGE_TYPES, getImageFileError, type BlockImage } from '@/entities/block';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
+import { toBlockImage } from './imageFiles';
 import { ScaleSlider } from './ScaleSlider';
 
 interface ImageFieldProps {
@@ -18,8 +19,7 @@ interface ImageFieldProps {
 }
 
 // 사진 한 장을 올리고 바꾸고 지우는 입력. 클릭해서 고르거나 끌어다 놓을 수 있다.
-// 올린 사진은 지금은 브라우저의 임시 주소로 보여 주므로 새로고침하면 사라진다.
-// TODO: 사진 업로드 API가 생기면 올린 뒤 받은 주소로 바꾼다. (임시 주소는 그때 해제한다)
+// 올린 사진은 저장하기 전까지 브라우저의 임시 주소로 보여 주고, 저장할 때 서버에 올라간다.
 export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: ImageFieldProps) {
    const inputRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
@@ -31,13 +31,10 @@ export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: Im
 
    const pick = (file: File | undefined) => {
       if (!file) return;
-      if (!(BLOCK_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-         setError('올릴 수 없는 파일이에요. png, jpg, jpeg 이미지만 올려 주세요.');
-         return;
-      }
-      setError(null);
+      const fileError = getImageFileError(file);
+      setError(fileError);
       // 바꿀 때 사진 크기는 그대로 이어 간다.
-      onChange({ url: URL.createObjectURL(file), scale: image?.scale });
+      if (!fileError) onChange(toBlockImage(file, image?.scale));
    };
 
    const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
