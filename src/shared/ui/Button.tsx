@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-export type ButtonSize = 'md' | 'lg' | 'form' | 'field';
+export type ButtonSize = 'md' | 'lg' | 'form' | 'field' | 'inline';
 // danger는 되돌릴 수 없는 동작(회원 탈퇴 등)의 버튼이다.
 export type ButtonVariant = 'solid' | 'outline' | 'danger';
 
@@ -15,6 +15,7 @@ const SIZE_CLASS: Record<ButtonSize, string> = {
    lg: 'gap-2 rounded-lg px-7 py-3.5 text-base',
    form: 'h-11 rounded-lg px-6 text-base', // 폼 아래쪽의 큰 버튼
    field: 'h-10 shrink-0 rounded-xl px-4 text-sm', // 입력 칸 옆에 놓는 버튼. 높이는 Input과 맞춘다.
+   inline: 'h-7 rounded-lg px-3 text-xs', // 입력 칸 안쪽에 놓는 작은 버튼
 };
 
 // hover를 not-disabled로 한정해, 비활성 버튼과 링크(<a>) 모두에서 같은 스타일을 쓴다.

@@ -18,6 +18,8 @@ interface PasswordFieldsProps {
    placeholder?: string;
    // 이 입력이 화면에 나타날 때 비밀번호 칸으로 바로 포커스를 옮긴다. (이메일 인증 뒤에 나타나는 재설정이 쓴다.)
    autoFocus?: boolean;
+   // true면 아직 입력할 수 없는 상태로 흐리게 보여 준다. (재설정에서 이메일 인증을 마치기 전)
+   disabled?: boolean;
 }
 
 // 비밀번호와 비밀번호 확인 입력. 규칙 충족 여부와 두 값의 일치 여부를 입력 칸 아래에 알려 준다.
@@ -30,6 +32,7 @@ export function PasswordFields({
    label = '비밀번호',
    placeholder,
    autoFocus = false,
+   disabled = false,
 }: PasswordFieldsProps) {
    const [passwordTouched, setPasswordTouched] = useState(false);
    const [confirmTouched, setConfirmTouched] = useState(false);
@@ -42,8 +45,10 @@ export function PasswordFields({
    const confirmMatches = passwordConfirm !== '' && passwordConfirm === password;
    const confirmMismatch = confirmTouched && passwordConfirm !== '' && passwordConfirm !== password;
 
+   const lockedClass = disabled ? 'disabled:cursor-not-allowed disabled:bg-field-disabled' : '';
+
    return (
-      <div className="space-y-6">
+      <div className={`space-y-6 ${disabled ? 'opacity-50' : ''}`}>
          <div>
             <FormField label={label} htmlFor="password" required>
                <PasswordInput
@@ -51,7 +56,9 @@ export function PasswordFields({
                   name="password"
                   autoComplete="new-password"
                   autoFocus={autoFocus}
-                  placeholder={placeholder}
+                  disabled={disabled}
+                  className={lockedClass}
+                  placeholder={disabled ? undefined : placeholder}
                   value={password}
                   invalid={showFailures}
                   aria-describedby="password-rules"
@@ -88,7 +95,9 @@ export function PasswordFields({
                   id="passwordConfirm"
                   name="passwordConfirm"
                   autoComplete="new-password"
-                  placeholder={placeholder}
+                  disabled={disabled}
+                  className={lockedClass}
+                  placeholder={disabled ? undefined : placeholder}
                   value={passwordConfirm}
                   invalid={confirmMismatch}
                   aria-describedby="password-confirm-message"

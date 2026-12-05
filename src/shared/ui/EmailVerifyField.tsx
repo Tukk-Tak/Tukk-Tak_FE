@@ -29,6 +29,9 @@ interface EmailInputFieldProps {
    renderSendErrorExtra?: (error: { code: string; message: string }) => ReactNode;
    // true면 안내·오류 문구가 없을 때도 그 한 줄의 높이를 비워 둔다. 문구가 나타나도 입력 칸 위치가 움직이지 않게 할 때 쓴다.
    reserveMessageSpace?: boolean;
+   // true면 "인증번호 받기" 버튼을 입력 칸 안쪽에 둔다. (재설정 화면)
+   buttonInside?: boolean;
+   placeholder?: string;
 }
 
 // 이메일 입력 칸과 "인증번호 받기" 버튼, 그 아래의 안내·오류 문구.
@@ -39,6 +42,8 @@ export function EmailInputField({
    verification,
    renderSendErrorExtra,
    reserveMessageSpace = false,
+   buttonInside = false,
+   placeholder = '이메일 주소를 입력해주세요',
 }: EmailInputFieldProps) {
    const [touched, setTouched] = useState(false);
    const { status, sendError } = verification;
@@ -47,6 +52,33 @@ export function EmailInputField({
 
    const formatError = touched && email !== '' && !isValidEmail(email);
    const emailInvalid = Boolean(sendError) || formatError;
+
+   // 인증번호를 보낸 뒤에는 다시 받기에 실패해 오류 문구가 떠도 이메일을 바꿀 수 있어야 한다.
+   const changeEmailButton = (
+      <>
+         {' · '}
+         <button
+            type="button"
+            onClick={verification.reset}
+            className="cursor-pointer text-brand-orange underline underline-offset-4"
+         >
+            이메일 변경
+         </button>
+      </>
+   );
+
+   const requestButton = status === 'idle' && (
+      <Button
+         variant="outline"
+         size={buttonInside ? 'inline' : 'field'}
+         // 라벨이 "보내는 중"으로 바뀌어도 버튼 폭이 변하지 않도록 가장 긴 라벨 폭으로 고정한다. (칸 옆: 약 115px, 칸 안: 약 100px)
+         className={buttonInside ? 'absolute top-1.5 right-1.5 w-26' : 'w-29'}
+         disabled={!isValidEmail(email) || verification.sending}
+         onClick={() => verification.requestCode(email)}
+      >
+         {verification.sending ? '보내는 중' : '인증번호 받기'}
+      </Button>
+   );
 
    return (
       <div>
@@ -58,13 +90,13 @@ export function EmailInputField({
                      name="email"
                      type="email"
                      autoComplete="email"
-                     placeholder="이메일 주소를 입력해주세요"
+                     placeholder={placeholder}
                      value={email}
                      // 전송 중에 이메일을 바꾸면 이전 이메일의 응답이 새 이메일에 적용될 수 있어 잠근다.
                      readOnly={verification.sending || sent || verified}
                      invalid={emailInvalid}
                      aria-describedby="email-message"
-                     className={verified ? 'pr-28' : ''}
+                     className={verified || (buttonInside && status === 'idle') ? 'pr-34' : ''}
                      onChange={(event) => {
                         onEmailChange(event.target.value);
                         verification.clearSendError();
@@ -77,19 +109,9 @@ export function EmailInputField({
                         인증 완료
                      </span>
                   )}
+                  {buttonInside && requestButton}
                </div>
-               {status === 'idle' && (
-                  <Button
-                     variant="outline"
-                     size="field"
-                     // 라벨이 "보내는 중"으로 바뀌어도 버튼 폭이 변하지 않도록 가장 긴 라벨 폭(약 115px)으로 고정한다.
-                     className="w-29"
-                     disabled={!isValidEmail(email) || verification.sending}
-                     onClick={() => verification.requestCode(email)}
-                  >
-                     {verification.sending ? '보내는 중' : '인증번호 받기'}
-                  </Button>
-               )}
+               {!buttonInside && requestButton}
             </div>
          </FormField>
 
@@ -99,6 +121,7 @@ export function EmailInputField({
                <FieldMessage id="email-message" tone="error">
                   {sendError.message}
                   {renderSendErrorExtra?.(sendError)}
+                  {sent && changeEmailButton}
                </FieldMessage>
             ) : formatError ? (
                <FieldMessage id="email-message" tone="error">
@@ -106,14 +129,8 @@ export function EmailInputField({
                </FieldMessage>
             ) : sent ? (
                <FieldMessage id="email-message">
-                  {email}으로 인증번호를 보냈어요{' · '}
-                  <button
-                     type="button"
-                     onClick={verification.reset}
-                     className="cursor-pointer text-brand-orange underline underline-offset-4"
-                  >
-                     이메일 변경
-                  </button>
+                  {email}으로 인증번호를 보냈어요
+                  {changeEmailButton}
                </FieldMessage>
             ) : null}
          </div>

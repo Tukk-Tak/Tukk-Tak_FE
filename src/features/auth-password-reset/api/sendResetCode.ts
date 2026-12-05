@@ -1,22 +1,38 @@
-import { ApiError } from '@/shared/lib/apiClient';
-import { mockDelay } from '@/shared/lib/mockDelay';
-import { PASSWORD_RESET_ERROR } from '../model/errorCodes';
+import { apiFetch } from '@/shared/lib/apiClient';
 
-// TODO: 백엔드 API가 정해지면 apiFetch 호출로 교체한다. 지금은 UI 확인용 mock이다.
-// 가입 때와 반대로 "가입된 이메일"에만 인증번호를 보낸다.
-// mock 규칙: none@example.com 은 가입되지 않은 이메일, google@example.com 은 구글로 가입한 계정이고,
-//            그 외에는 발송에 성공한다.
-export async function sendResetCode(email: string): Promise<{ expiresInSeconds: number }> {
-   await mockDelay();
+interface SendResetCodeData {
+   expiresInSeconds?: number;
+   resendAfterSeconds?: number;
+}
 
-   if (email === 'none@example.com') {
-      throw new ApiError(PASSWORD_RESET_ERROR.EMAIL_NOT_REGISTERED, '가입되지 않은 이메일이에요');
-   }
-   if (email === 'google@example.com') {
-      throw new ApiError(
-         PASSWORD_RESET_ERROR.GOOGLE_ACCOUNT,
-         '구글로 가입한 계정이에요. 구글로 로그인해주세요',
-      );
-   }
-   return { expiresInSeconds: 300 };
+// 서버가 값을 주지 않을 때 쓰는 기본값이다. (명세의 예시 값)
+const DEFAULT_EXPIRES_IN_SECONDS = 300;
+// 이 시간 안에 다시 보내면 서버가 429로 거절하므로, 응답에서 값이 빠져도 같은 시간을 기다리게 한다.
+const DEFAULT_RESEND_AFTER_SECONDS = 60;
+
+// 재설정 인증번호 발송 POST /auth/password/reset/email/send
+// 가입 때와 반대로 가입된 이메일에만 보낸다. 가입되지 않았거나 구글 계정·탈퇴 회원이면 400,
+// 너무 빨리 다시 보내거나 횟수를 넘기면 429다. 문구는 서버 message를 그대로 보여 준다.
+// 로그인하기 전의 요청이라 로그인 토큰은 붙이지 않는다. (auth: false)
+export async function sendResetCode(
+   email: string,
+): Promise<{ expiresInSeconds: number; resendAfterSeconds: number }> {
+   const data = await apiFetch<SendResetCodeData | null>('/auth/password/reset/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+      auth: false,
+   });
+
+   // 메일은 이미 보냈으므로 응답에서 값을 읽지 못해도 실패로 보여 주지 않고 기본값으로 이어 간다.
+   return {
+      expiresInSeconds:
+         typeof data?.expiresInSeconds === 'number'
+            ? data.expiresInSeconds
+            : DEFAULT_EXPIRES_IN_SECONDS,
+      resendAfterSeconds:
+         typeof data?.resendAfterSeconds === 'number'
+            ? data.resendAfterSeconds
+            : DEFAULT_RESEND_AFTER_SECONDS,
+   };
 }
