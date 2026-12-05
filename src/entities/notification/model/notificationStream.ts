@@ -7,8 +7,8 @@ import { runSseConnection } from '@/shared/lib/sseConnection';
 // - 서버가 이벤트 이름을 붙여 보낸다. 지금 쓰는 이름은 'notification'(새 알림)이고, 'connect'는 연결 확인용이라 아무도 받지 않는다.
 // - 같은 연결의 다른 이벤트를 받고 싶으면 subscribeStreamEvent(이름, 핸들러)로 등록하면 된다. (댓글 실시간 구독은 글마다 별도 연결이라 여기를 쓰지 않는다.)
 
-// 연결 주소. (Notion 명세에는 /notification/sse/connect로 적혀 있지만, 실제로 동작하는 Postman 요청은 /notification/connect이다.)
-const CONNECT_PATH = '/notification/connect';
+// 알림 구독 GET /notification/sse/connect
+const CONNECT_PATH = '/notification/sse/connect';
 
 type EventHandler = (data: string) => void;
 
