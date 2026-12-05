@@ -32,9 +32,10 @@ export function readPendingOrder(): PendingOrder | null {
    }
 }
 
-// orderId를 넘기면 적어 둔 것이 그 주문일 때만 지운다. (늦게 끝난 승인이 새로 시작한 주문의 기록을 지우지 않게)
-export function clearPendingOrder(orderId?: string) {
-   if (orderId !== undefined && readPendingOrder()?.orderId !== orderId) return;
+// 적어 둔 것이 그 주문일 때만 지운다. (늦게 끝난 승인이나 다시 열린 취소·실패 화면이 새로 시작한 주문의 기록을 지우지 않게)
+// 어느 주문인지 모르면 부르지 않는다. 남은 기록은 다음 결제 때 덮어쓴다.
+export function clearPendingOrder(orderId: string) {
+   if (readPendingOrder()?.orderId !== orderId) return;
    try {
       window.sessionStorage.removeItem(KEY);
    } catch {

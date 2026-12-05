@@ -20,8 +20,8 @@ export async function getMyPlan(): Promise<CurrentPlan> {
    if (tier !== 'BASIC' && tier !== 'PREMIUM') throw new Error('unknown plan');
 
    const endDate = data?.current?.endDate;
-   return {
-      tier,
-      expiresAt: typeof endDate === 'string' && parseIsoDate(endDate) ? endDate : null,
-   };
+   if (typeof endDate === 'string' && parseIsoDate(endDate)) return { tier, expiresAt: endDate };
+   // 종료일이 없어도 되는 것은 서버가 무기한이라고 알려 준 경우뿐이다. 그 밖에는 끝나지 않는 유료 플랜이 되지 않게 읽지 못한 것으로 본다.
+   if (data?.current?.unlimited !== true) throw new Error('missing end date');
+   return { tier, expiresAt: null };
 }
