@@ -10,6 +10,7 @@ import {
    pairSection,
    removeSection,
    swapRow,
+   syncFooterName,
    unpairRow,
    updateSectionContent,
    type ContentPatch,
@@ -148,8 +149,10 @@ export function createEditorSiteStore(initialSite: SiteContent) {
          unpairRow: (rowId) => updateRows((rows) => unpairRow(rows, rowId, createId('row'))),
          updateContent: (sectionId, patch) => {
             const { site } = get();
-            const rows = updateSectionContent(site.rows, sectionId, patch);
-            if (rows === site.rows) return;
+            const updated = updateSectionContent(site.rows, sectionId, patch);
+            if (updated === site.rows) return;
+            // 푸터 상호명까지 한 번에 바꿔서 되돌리기 한 번으로 함께 돌아가게 한다.
+            const rows = syncFooterName(site.rows, updated);
             // 같은 칸에 이어지는 입력(글자 입력 등)은 한 번의 편집으로 묶는다. (묶는 기준은 getTypingKey 참고)
             commit({ ...site, rows }, getTypingKey(site.rows, sectionId, patch));
          },

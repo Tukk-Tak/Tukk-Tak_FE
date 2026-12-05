@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { SiteStatus } from '@/entities/site';
+import { getSiteTitle, type SiteStatus } from '@/entities/site';
 import { useSession } from '@/entities/user/model/useSession';
 import { EditorHeader, type EditorMode } from '@/features/editor-header';
 import { useSaveSite } from '@/features/editor-save';
@@ -12,7 +12,6 @@ import { EditorCanvas } from './EditorCanvas';
 import { EditorPanel } from './EditorPanel';
 
 interface EditorLayoutProps {
-   siteName: string;
    siteId: number | null; // 아직 저장한 적이 없으면 null
    siteStatus: SiteStatus;
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
@@ -20,7 +19,7 @@ interface EditorLayoutProps {
 
 // 에디터 화면의 틀. 상단 바, 왼쪽 캔버스, 오른쪽 패널을 배치하고 화면 상태(모드, 기기, 탭)를 갖는다.
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
-export function EditorLayout({ siteName, siteId, siteStatus, children }: EditorLayoutProps) {
+export function EditorLayout({ siteId, siteStatus, children }: EditorLayoutProps) {
    const session = useSession();
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
@@ -33,6 +32,8 @@ export function EditorLayout({ siteName, siteId, siteStatus, children }: EditorL
    const canRedo = useEditorSite((state) => state.future.length > 0);
    const undo = useEditorSite((state) => state.undo);
    const redo = useEditorSite((state) => state.redo);
+   // 캔버스 위의 "내 사이트 › 이름"은 편집 중인 헤더의 상호명을 따라간다.
+   const siteName = getSiteTitle(site);
 
    // 최초 저장 뒤에 주소를 /editor/{siteId}로 바꾼다. 화면을 다시 불러오지 않아 편집 상태와 되돌리기 기록이 유지된다.
    const handleCreated = useCallback((createdId: number) => {
