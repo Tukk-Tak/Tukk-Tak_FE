@@ -7,11 +7,12 @@ import { BotBubble, Chip, UserBubble } from './Chat';
 interface AnswerViewProps {
    chat: FaqChat;
    question: FaqQuestion;
+   onRetry: () => void;
    onNavigate: () => void;
 }
 
 // 답변 화면: 고른 질문, 답변, 바로가기, 다음에 할 일
-export function AnswerView({ chat, question, onNavigate }: AnswerViewProps) {
+export function AnswerView({ chat, question, onRetry, onNavigate }: AnswerViewProps) {
    const answer = chat.answers[question.id] ?? { status: 'loading' };
 
    return (
@@ -35,7 +36,7 @@ export function AnswerView({ chat, question, onNavigate }: AnswerViewProps) {
          {answer.status === 'error' && (
             <>
                <BotBubble>{answer.message}</BotBubble>
-               <Button variant="outline" size="inline" onClick={() => chat.retry(question)}>
+               <Button variant="outline" size="inline" onClick={onRetry}>
                   다시 시도
                </Button>
             </>

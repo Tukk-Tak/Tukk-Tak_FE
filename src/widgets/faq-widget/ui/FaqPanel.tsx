@@ -4,6 +4,7 @@ import { ArrowLeft, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { LoginRequiredModal } from '@/shared/ui/LoginRequiredModal';
 import { ScrollArea } from '@/shared/ui/ScrollArea';
+import type { FaqQuestion } from '../model/questions';
 import type { FaqChat } from '../model/useFaqChat';
 import { AnswerView } from './AnswerView';
 import { ContactView } from './ContactView';
@@ -33,6 +34,13 @@ export function FaqPanel({ id, chat, onClose, onNavigate }: FaqPanelProps) {
       const panel = panelRef.current;
       if (panel && !panel.contains(document.activeElement)) panel.focus();
    }, [viewKey]);
+
+   // 다시 시도를 누르면 그 버튼은 사라지는데 화면(viewKey)은 그대로라, 누르는 자리에서 포커스를 창으로 옮긴다.
+   // (답변 상태가 바뀔 때마다 가져오면, 창을 열어 둔 채 페이지를 쓰는 사용자의 포커스까지 빼앗게 된다.)
+   const retry = (question: FaqQuestion) => {
+      panelRef.current?.focus();
+      chat.retry(question);
+   };
 
    const handleKeyDown = (event: KeyboardEvent) => {
       // 로그인 안내가 떠 있는 동안의 Esc는 안내가 맡는다.
@@ -81,7 +89,12 @@ export function FaqPanel({ id, chat, onClose, onNavigate }: FaqPanelProps) {
                >
                   {view.type === 'menu' && <MenuView chat={chat} />}
                   {view.type === 'answer' && (
-                     <AnswerView chat={chat} question={view.question} onNavigate={onNavigate} />
+                     <AnswerView
+                        chat={chat}
+                        question={view.question}
+                        onRetry={() => retry(view.question)}
+                        onNavigate={onNavigate}
+                     />
                   )}
                   {view.type === 'contact' && (
                      <ContactView
