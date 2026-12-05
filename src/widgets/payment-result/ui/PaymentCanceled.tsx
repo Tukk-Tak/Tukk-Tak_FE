@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { clearPendingOrder } from '@/features/plan-checkout';
 import { useToast } from '@/shared/ui/toastContext';
@@ -9,16 +9,17 @@ import { useToast } from '@/shared/ui/toastContext';
 export function PaymentCanceled() {
    const router = useRouter();
    const toast = useToast();
+   const orderId = useSearchParams().get('orderId');
    // 개발 모드의 이펙트 이중 실행으로 안내가 두 번 뜨지 않게 한다.
    const handled = useRef(false);
 
    useEffect(() => {
       if (handled.current) return;
       handled.current = true;
-      clearPendingOrder();
+      if (orderId) clearPendingOrder(orderId);
       toast.show('결제를 취소했어요', { tone: 'info' });
       router.replace('/pricing');
-   }, [router, toast]);
+   }, [orderId, router, toast]);
 
    return null;
 }

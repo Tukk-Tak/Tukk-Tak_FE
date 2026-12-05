@@ -1,3 +1,4 @@
+import { FaqWidget } from '@/widgets/faq-widget';
 import { Header } from '@/widgets/header';
 
 // 서비스 헤더가 있는 화면(메인, 요금제, 로그인·회원가입 등)의 공용 레이아웃.
@@ -10,6 +11,8 @@ export default function MainLayout({ children }: Readonly<{ children: React.Reac
          <Header />
          {/* min-h-0: 내용이 길어도 이 영역이 화면보다 커지지 않고, 안쪽 main이 스크롤되게 한다. */}
          <div className="min-h-0 flex-1">{children}</div>
+         {/* 도우미(FAQ)는 레이아웃에 두어 페이지를 옮겨도 대화가 이어진다. 띄울 화면은 위젯이 정한다. */}
+         <FaqWidget />
       </div>
    );
 }

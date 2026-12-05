@@ -1,7 +1,8 @@
-import { getTodayKst, formatDotDate, parseIsoDate, toIsoDate } from '@/shared/lib/date';
+import { addDays, formatDotDate, parseIsoDate } from '@/shared/lib/date';
 import { formatWon } from '@/shared/lib/formatWon';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
+import { startsAfterToday } from '../model/period';
 import type { PaymentQuote } from '../types';
 
 interface PaymentSummaryProps {
@@ -10,11 +11,20 @@ interface PaymentSummaryProps {
    loading: boolean;
    error: string | null;
    onRetry: () => void;
+   // 연장이면 이용 기간 대신 현재 종료일과 연장 후 종료일을 보여 준다.
+   extension?: boolean;
 }
 
 function formatDate(value: string): string {
    const date = parseIsoDate(value);
    return date ? formatDotDate(date) : '-';
+}
+
+// 새 이용권이 시작하는 날의 전날이 지금까지 확보한 이용 기간의 마지막 날이다.
+// 대기 중인 이용권이 있어도 서버가 그 뒤를 시작일로 주므로, 구독 조회의 현재 이용권 종료일보다 정확하다.
+function formatPreviousEnd(startDate: string): string {
+   const start = parseIsoDate(startDate);
+   return start ? formatDotDate(addDays(start, -1)) : '-';
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -27,8 +37,15 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 // 이용 기간과 결제 금액 요약. 금액과 날짜는 서버가 계산한 값만 보여 준다.
-export function PaymentSummary({ quote, loading, error, onRetry }: PaymentSummaryProps) {
-   const startsLater = quote !== null && quote.startDate > toIsoDate(getTodayKst());
+export function PaymentSummary({
+   quote,
+   loading,
+   error,
+   onRetry,
+   extension = false,
+}: PaymentSummaryProps) {
+   // 연장은 항상 뒤에 이어지므로 따로 알리지 않는다.
+   const startsLater = !extension && quote !== null && startsAfterToday(quote.startDate);
 
    return (
       <div>
@@ -36,8 +53,20 @@ export function PaymentSummary({ quote, loading, error, onRetry }: PaymentSummar
             aria-busy={loading}
             className="space-y-3 rounded-xl bg-brand-orange-light/60 px-6 py-6 text-sm"
          >
-            <Row label="이용 시작일" value={quote ? formatDate(quote.startDate) : '-'} />
-            <Row label="종료일" value={quote ? formatDate(quote.endDate) : '-'} />
+            <Row
+               label={extension ? '현재 종료일' : '이용 시작일'}
+               value={
+                  !quote
+                     ? '-'
+                     : extension
+                       ? formatPreviousEnd(quote.startDate)
+                       : formatDate(quote.startDate)
+               }
+            />
+            <Row
+               label={extension ? '연장 후 종료일' : '종료일'}
+               value={quote ? formatDate(quote.endDate) : '-'}
+            />
             <div className="flex items-center justify-between">
                <dt className="text-black/60">
                   {quote ? `${formatWon(quote.monthlyPrice)} × ${quote.months}개월` : '-'}

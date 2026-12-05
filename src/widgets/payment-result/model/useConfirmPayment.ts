@@ -65,7 +65,14 @@ export function useConfirmPayment() {
          router.replace(PAYMENT_DONE_PATH);
       };
 
-      const payload = readReturn(new URLSearchParams(query));
+      const params = new URLSearchParams(query);
+      const payload = readReturn(params);
+      // 주문번호를 적어 둔 기록에서 찾았으면 주소에도 남긴다. 승인되면 기록을 지우므로, 같은 주소를 다시 열어도 어느 주문인지 알 수 있게 한다.
+      // 주소가 바뀌어 이 이펙트가 다시 돌아도 승인 요청은 confirmPaymentOnce가 한 번만 보낸다.
+      if (payload && !params.has('orderId')) {
+         params.set('orderId', payload.orderId);
+         window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+      }
       const request = payload
          ? confirmPaymentOnce(payload)
          : Promise.reject(new ApiError('PAYMENT_RETURN_INVALID', '결제 정보를 확인할 수 없어요'));

@@ -14,8 +14,10 @@ const MESSAGES: Record<string, string> = {
 };
 const DEFAULT_MESSAGE = '잠시 후 다시 시도하거나 다른 결제수단을 이용해주세요';
 
-function FailedNotice({ code }: { code: string | null }) {
-   useEffect(() => clearPendingOrder(), []);
+function FailedNotice({ code, orderId }: { code: string | null; orderId: string | null }) {
+   useEffect(() => {
+      if (orderId) clearPendingOrder(orderId);
+   }, [orderId]);
 
    return (
       <div role="alert">
@@ -33,7 +35,8 @@ function FailedNotice({ code }: { code: string | null }) {
 
 // 결제창에서 실패로 돌아온 화면. 구매자가 스스로 그만둔 것은 취소로 본다.
 export function PaymentFailed() {
-   const code = useSearchParams().get('code');
+   const params = useSearchParams();
+   const code = params.get('code');
    if (code === 'PAY_PROCESS_CANCELED') return <PaymentCanceled />;
-   return <FailedNotice code={code} />;
+   return <FailedNotice code={code} orderId={params.get('orderId')} />;
 }

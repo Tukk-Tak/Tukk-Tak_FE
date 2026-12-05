@@ -1,9 +1,9 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
-// 북마크 목록의 페이지 번호를 주소(?page=2)에 담는다. 새로고침이나 뒤로 가기를 해도 보던 페이지가 유지된다.
+// 목록의 페이지 번호를 주소(?page=2)에 담는다. 새로고침이나 뒤로 가기를 해도 보던 페이지가 유지된다.
 // 주소의 값이 1 이상의 정수가 아니면 1페이지로 본다. 1페이지는 주소에 적지 않는다.
-export function useBookmarkPage() {
+export function usePageParam() {
    const router = useRouter();
    const pathname = usePathname();
    const searchParams = useSearchParams();

@@ -18,7 +18,8 @@ export function PasswordInput({ className = '', ...props }: PasswordInputProps) 
             aria-label={visible ? '비밀번호 숨기기' : '비밀번호 보기'}
             aria-pressed={visible}
             onClick={() => setVisible((prev) => !prev)}
-            className="absolute inset-y-0 right-5 flex cursor-pointer items-center text-black/40 hover:text-black/60"
+            disabled={props.disabled}
+            className="absolute inset-y-0 right-5 flex cursor-pointer items-center text-black/40 hover:text-black/60 disabled:cursor-not-allowed disabled:text-black/20"
          >
             <Icon className="size-5" />
          </button>
