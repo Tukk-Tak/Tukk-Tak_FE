@@ -21,13 +21,14 @@ import { useId, useRef, useState } from 'react';
 import {
    BLOCK_IMAGE_TYPES,
    BLOCK_LIMITS,
+   getImageFileError,
    type BlockImage,
    type GallerySection,
 } from '@/entities/block';
 import { useEditorSite } from '@/features/editor-site';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { EditorSection } from '../EditorSection';
-import { IMAGE_TYPE_ERROR, isAllowedImage, toBlockImage, toTranslate } from '../imageFiles';
+import { toBlockImage, toTranslate } from '../imageFiles';
 import { ImageField } from '../ImageField';
 import { ScaleSlider } from '../ScaleSlider';
 import { StructureSection } from '../StructureSection';
@@ -212,11 +213,13 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
 
    // 여러 장을 올린다. 비어 있는 칸부터 채우고, 남는 것은 한도(12장)까지 뒤에 붙인다.
    const addFiles = (files: File[]) => {
-      const valid = files.filter(isAllowedImage);
+      const valid = files.filter((file) => !getImageFileError(file));
+      // 올릴 수 없는 파일이 있으면 첫 번째 파일의 이유를 알려 준다.
+      const fileError = files.map(getImageFileError).find(Boolean);
       const empty = images.filter((image) => !image.url).length;
       const accepted = valid.slice(0, empty + (limit - images.length));
 
-      if (valid.length < files.length) setError(IMAGE_TYPE_ERROR);
+      if (fileError) setError(fileError);
       else if (valid.length > accepted.length)
          setError(`사진은 최대 ${limit}장까지 올릴 수 있어요.`);
       else setError(null);
@@ -236,11 +239,9 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
    // 비어 있는 한 칸에 사진 한 장을 넣는다.
    const fillSlot = (file: File | undefined) => {
       if (!file) return;
-      if (!isAllowedImage(file)) {
-         setError(IMAGE_TYPE_ERROR);
-         return;
-      }
-      setError(null);
+      const fileError = getImageFileError(file);
+      setError(fileError);
+      if (fileError) return;
       setImages(
          images.map((image, i) => (i === slotIndexRef.current ? toBlockImage(file) : image)),
       );

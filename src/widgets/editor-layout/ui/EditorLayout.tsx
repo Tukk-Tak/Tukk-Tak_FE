@@ -1,30 +1,53 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { SiteStatus } from '@/entities/site';
+import { useSession } from '@/entities/user/model/useSession';
 import { EditorHeader, type EditorMode } from '@/features/editor-header';
+import { useSaveSite } from '@/features/editor-save';
 import { EditorSelectionProvider } from '@/features/editor-selection';
-import { useEditorSite } from '@/features/editor-site';
+import { useEditorSite, useEditorSiteStore } from '@/features/editor-site';
 import type { DeviceKind, PanelTab } from '../types';
 import { EditorCanvas } from './EditorCanvas';
 import { EditorPanel } from './EditorPanel';
 
 interface EditorLayoutProps {
    siteName: string;
+   siteId: number | null; // 아직 저장한 적이 없으면 null
+   siteStatus: SiteStatus;
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
 }
 
 // 에디터 화면의 틀. 상단 바, 왼쪽 캔버스, 오른쪽 패널을 배치하고 화면 상태(모드, 기기, 탭)를 갖는다.
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
-export function EditorLayout({ siteName, children }: EditorLayoutProps) {
+export function EditorLayout({ siteName, siteId, siteStatus, children }: EditorLayoutProps) {
+   const session = useSession();
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
    const [tab, setTab] = useState<PanelTab>('structure');
-   // 처음 불러온 내용과 다르면 저장하지 않은 변경이 있는 것이다. (되돌려서 처음 내용으로 돌아오면 변경 없음)
-   const isDirty = useEditorSite((state) => state.site !== state.initialSite);
+   const site = useEditorSite((state) => state.site);
+   const savedSite = useEditorSite((state) => state.savedSite);
+   const markSaved = useEditorSite((state) => state.markSaved);
+   const store = useEditorSiteStore();
    const canUndo = useEditorSite((state) => state.past.length > 0);
    const canRedo = useEditorSite((state) => state.future.length > 0);
    const undo = useEditorSite((state) => state.undo);
    const redo = useEditorSite((state) => state.redo);
+
+   // 최초 저장 뒤에 주소를 /editor/{siteId}로 바꾼다. 화면을 다시 불러오지 않아 편집 상태와 되돌리기 기록이 유지된다.
+   const handleCreated = useCallback((createdId: number) => {
+      window.history.replaceState(null, '', `/editor/${createdId}`);
+   }, []);
+
+   const { save, saving, unsaved, status } = useSaveSite({
+      site,
+      savedSite,
+      getSnapshot: store.getState,
+      markSaved,
+      initialSiteId: siteId,
+      canAutosave: Boolean(session.user),
+      onCreated: handleCreated,
+   });
 
    // 단축키: Ctrl(Cmd)+Z 되돌리기, Ctrl(Cmd)+Shift+Z 또는 Ctrl+Y 다시하기. 편집 모드에서만 동작한다.
    // 입력칸 안에서도 브라우저 기본 되돌리기 대신 이 기능을 쓴다. (입력값을 사이트 내용이 들고 있어서 기본 되돌리기와 어긋난다)
@@ -53,7 +76,11 @@ export function EditorLayout({ siteName, children }: EditorLayoutProps) {
             <EditorHeader
                mode={mode}
                onModeChange={setMode}
-               isDirty={isDirty}
+               saveStatus={status}
+               hasUnsaved={unsaved}
+               saving={saving}
+               onSave={() => save()}
+               published={siteStatus === 'PUBLISHED'}
                canUndo={canUndo}
                canRedo={canRedo}
                onUndo={undo}
