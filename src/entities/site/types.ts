@@ -28,6 +28,32 @@ export interface SiteContent {
 // 사이트의 배포 상태. DRAFT는 배포 전, PUBLISHED는 배포된 상태이다.
 export type SiteStatus = 'DRAFT' | 'PUBLISHED';
 
+// 내 사이트 목록의 저장된 사이트 하나
+export interface SiteSummary {
+   siteId: number;
+   title: string;
+   siteStatus: SiteStatus;
+   lastSavedAt: string;
+   url: string | null; // 배포한 주소. 배포하지 않았으면 null이다.
+   content: SiteContent | null; // 썸네일을 그릴 내용. 받은 값으로 그릴 수 없으면 null이다.
+}
+
+// 만들어졌지만 아직 저장하지 않은 AI 초안. 목록에는 번호와 만든 시각만 온다.
+export interface AiDraftSummary {
+   draftId: number;
+   createdAt: string;
+}
+
+// 내 사이트 목록. limit 값은 구독 플랜에 따라 다르다.
+export interface SiteList {
+   savedCount: number;
+   savedLimit: number;
+   publishedCount: number;
+   publishedLimit: number;
+   sites: SiteSummary[];
+   aiDrafts: AiDraftSummary[];
+}
+
 // 저장된 사이트 하나
 export interface SiteDetail {
    siteId: number;

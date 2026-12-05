@@ -21,6 +21,11 @@ export const PROFILE_EDIT_PATH = '/mypage/profile/edit';
 // 비밀번호 재설정. 로그인 화면의 "비밀번호를 잊으셨나요?"가 이 주소로 보낸다.
 export const FIND_PASSWORD_PATH = '/find-password';
 
+// 저장된 사이트를 에디터에서 연다.
+export function getEditorPath(siteId: number) {
+   return `/editor/${siteId}`;
+}
+
 // 선택한 템플릿으로 에디터를 연다.
 // 아직 저장하지 않은 새 사이트는 /editor/temp 에서 편집하고, 처음 저장하면 /editor/{siteId}로 바뀐다.
 export function getEditorPathWithTemplate(templateId: string) {
