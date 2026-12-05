@@ -21,7 +21,7 @@ function itemClass(variant: MypageNavProps['variant'], { muted }: MypageMenuItem
       }`;
    }
    // 현재 메뉴는 왼쪽 주황 막대와 옅은 주황 배경으로 보여 준다. (막대 자리는 항상 잡아 두어 선택이 바뀌어도 글자가 움직이지 않는다.)
-   return `block rounded-lg border-l-4 px-4 py-3.5 text-sm ${
+   return `block rounded-r-lg border-l-4 px-4 py-3.5 text-sm ${
       active
          ? 'border-brand-orange bg-brand-orange-light font-bold text-brand-brown'
          : `border-transparent font-medium hover:bg-brand-orange-light/50 ${
