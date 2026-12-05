@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toApiError, type ApiError } from '@/shared/lib/apiClient';
 import { getSiteList } from '../api/getSiteList';
 import type { SiteList } from '../types';
@@ -28,9 +28,12 @@ function without(list: SiteList, siteId: number): SiteList {
 export function useSiteList() {
    const [state, setState] = useState<SiteListState>({ status: 'loading' });
    const [attempt, setAttempt] = useState(0);
+   // 진행 중인 목록 요청. 삭제한 즉시 중단하려고 둔다.
+   const controllerRef = useRef<AbortController | null>(null);
 
    useEffect(() => {
       const controller = new AbortController();
+      controllerRef.current = controller;
       getSiteList(controller.signal).then(
          (list) => {
             if (!controller.signal.aborted) setState({ status: 'ready', list });
@@ -51,6 +54,9 @@ export function useSiteList() {
    }, []);
 
    const removeSite = useCallback((siteId: number) => {
+      // 삭제 전에 보낸 요청의 응답에는 지운 사이트가 들어 있다. effect 정리는 화면을 다시 그린 뒤에야 실행되므로,
+      // 그사이에 도착한 응답이 목록을 덮어쓰지 않게 여기서 바로 중단한다.
+      controllerRef.current?.abort();
       setState((current) =>
          current.status === 'ready'
             ? { status: 'ready', list: without(current.list, siteId) }
