@@ -8,6 +8,13 @@ interface SiteSummaryRaw extends SiteContentRaw {
    siteStatus?: SiteStatus;
    lastSavedAt?: string;
    url?: string | null;
+   remainingDays?: number | null;
+}
+
+interface AiDraftRaw {
+   draftId: number;
+   createdAt: string;
+   remainingDays?: number | null;
 }
 
 interface SiteListRaw {
@@ -16,7 +23,20 @@ interface SiteListRaw {
    publishedCount?: number;
    publishedLimit?: number;
    sites?: SiteSummaryRaw[];
-   aiDrafts?: AiDraftSummary[]; // 초안이 없으면 키 자체가 없을 수 있다.
+   aiDrafts?: AiDraftRaw[]; // 초안이 없으면 키 자체가 없을 수 있다.
+}
+
+// 숫자가 아니면(없거나 null) 삭제 예정이 없는 것으로 본다.
+function toRemainingDays(value: unknown): number | null {
+   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function toDraftSummary(draft: AiDraftRaw): AiDraftSummary {
+   return {
+      draftId: draft.draftId,
+      createdAt: draft.createdAt,
+      remainingDays: toRemainingDays(draft.remainingDays),
+   };
 }
 
 // 한 사이트의 내용이 이상해도 목록 전체가 실패하지 않게, 변환할 수 없으면 그 사이트의 내용만 비운다.
@@ -36,6 +56,7 @@ function toSummary(site: SiteSummaryRaw): SiteSummary {
       siteStatus: site.siteStatus ?? 'DRAFT',
       lastSavedAt: site.lastSavedAt ?? '',
       url: site.url ?? null,
+      remainingDays: toRemainingDays(site.remainingDays),
       content: toContent(site),
    };
 }
@@ -49,6 +70,6 @@ export async function getSiteList(signal?: AbortSignal): Promise<SiteList> {
       publishedCount: data?.publishedCount ?? 0,
       publishedLimit: data?.publishedLimit ?? 0,
       sites: (data?.sites ?? []).map(toSummary),
-      aiDrafts: data?.aiDrafts ?? [],
+      aiDrafts: (data?.aiDrafts ?? []).map(toDraftSummary),
    };
 }

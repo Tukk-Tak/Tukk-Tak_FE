@@ -5,6 +5,7 @@ import type { AiDraftSummary } from '@/entities/site';
 import { Button } from '@/shared/ui/Button';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 import { useToast } from '@/shared/ui/toastContext';
+import { formatRemainingDays } from '../model/formatRemainingDays';
 import { formatSiteDate } from '../model/formatSiteDate';
 import { CardShell } from './CardShell';
 
@@ -41,7 +42,9 @@ export function AiDraftCard({ draft }: { draft: AiDraftSummary }) {
          title="AI가 만든 새 사이트"
          badge={<StatusBadge tone="orange">AI 초안 확인 필요</StatusBadge>}
          dateText={date && `${date} 생성`}
-         note="완성된 초안을 확인해주세요"
+         note={['완성된 초안을 확인해주세요', formatRemainingDays(draft.remainingDays)]
+            .filter(Boolean)
+            .join(' · ')}
          actions={<Button onClick={handleOpen}>초안 확인하기</Button>}
       />
    );
