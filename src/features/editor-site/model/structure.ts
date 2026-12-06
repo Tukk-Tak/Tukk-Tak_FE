@@ -9,8 +9,10 @@ import {
    type ListContent,
    type Section,
    type TextContent,
+   isBlockPlaceholder,
 } from '@/entities/block';
 import type { Row } from '@/entities/site';
+import { isTemplateSampleText } from '@/entities/template';
 
 // 사이트의 줄(row) 구성을 바꾸는 순수 함수 모음. 새 배열을 돌려주고 받은 배열은 바꾸지 않는다.
 // 규칙
@@ -35,6 +37,13 @@ export function findSection(rows: Row[], sectionId: string): { row: Row; section
       if (section) return { row, section };
    }
    return null;
+}
+
+// 헤더 또는 푸터 블록의 상호명. 그 블록이 없으면 undefined 이다.
+function findBrandName(rows: Row[], type: PinnedType): { id: string; name: string } | undefined {
+   const section = rows.flatMap((row) => row.sections).find((item) => item.type === type);
+   if (!section) return undefined;
+   return { id: section.id, name: (section.content as HeaderContent | FooterContent).brandName };
 }
 
 // 고정이 아닌 줄을 넣을 수 있는 자리의 범위. (헤더가 있으면 0번 줄 뒤부터, 푸터가 있으면 푸터 앞까지)
@@ -65,13 +74,18 @@ function detach(rows: Row[], sectionId: string): { rows: Row[]; section: Section
 }
 
 // 새 블록을 넣는다. 헤더는 맨 위, 푸터는 맨 아래, 나머지는 푸터 바로 앞(푸터가 없으면 맨 끝)에 들어간다.
-// 헤더와 푸터는 이미 있으면 넣지 않는다.
+// 헤더와 푸터는 이미 있으면 넣지 않는다. 새 푸터의 상호명은 헤더에 적힌 이름으로 채운다.
 export function addSection(rows: Row[], section: Section, rowId: string): Row[] {
    if (isPinnedType(section.type) && hasBlockType(rows, section.type)) return rows;
 
    const row: Row = { id: rowId, sections: [section] };
    if (section.type === 'header') return [row, ...rows];
-   if (section.type === 'footer') return [...rows, row];
+   if (section.type === 'footer') {
+      const headerName = findBrandName(rows, 'header')?.name;
+      if (!headerName?.trim()) return [...rows, row];
+      const content = { ...section.content, brandName: headerName };
+      return [...rows, { ...row, sections: [{ ...section, content }] }];
+   }
 
    const { max } = insertRange(rows);
    return [...rows.slice(0, max), row, ...rows.slice(max)];
@@ -200,6 +214,22 @@ export function updateSectionContent(rows: Row[], sectionId: string, patch: Cont
          ? section
          : ({ ...section, content: { ...section.content, ...patch } } as Section);
    });
+}
+
+// 헤더의 상호명이 바뀌면 따로 정하지 않은 푸터의 상호명도 함께 바꾼다. (before: 바꾸기 전, after: 헤더를 바꾼 뒤)
+// 따로 정했는지는 저장하지 않고 바꾸기 직전의 값으로 판단한다. 푸터가 헤더와 같거나, 비었거나, 기본 문구 그대로면 따라간다.
+export function syncFooterName(before: Row[], after: Row[]): Row[] {
+   const previous = findBrandName(before, 'header');
+   const next = findBrandName(after, 'header');
+   const footer = findBrandName(after, 'footer');
+   if (!previous || !next || !footer || previous.name === next.name) return after;
+
+   const follows =
+      footer.name === previous.name ||
+      footer.name.trim() === '' ||
+      isBlockPlaceholder(footer.name) ||
+      isTemplateSampleText(footer.name);
+   return follows ? updateSectionContent(after, footer.id, { brandName: next.name }) : after;
 }
 
 // 블록의 구조(variant)를 바꾼다. 입력한 내용은 그대로 두고, 전체 폭 전용 구조로 바꾸면 나란히 놓인 상태를 푼다.
