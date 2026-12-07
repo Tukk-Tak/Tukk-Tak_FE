@@ -40,7 +40,12 @@ function withoutEmptyImages(section: Section): Section | null {
             },
          };
       case 'gallery': {
-         const images = section.content.images.filter((image) => filled(image));
+         // 한 장형은 첫 번째 칸만 보여 주므로, 뒤 칸의 사진이 대신 나오지 않게 첫 칸만 본다.
+         const slots =
+            section.variant === 'single'
+               ? section.content.images.slice(0, 1)
+               : section.content.images;
+         const images = slots.filter((image) => filled(image));
          return images.length > 0 ? { ...section, content: { images } } : null;
       }
       default:

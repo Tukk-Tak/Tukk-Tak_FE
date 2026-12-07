@@ -16,6 +16,7 @@ export function DeployConsent({ checked, disabled, onChange }: DeployConsentProp
          <Checkbox
             checked={checked}
             disabled={disabled}
+            aria-required
             aria-describedby={noticeId}
             onChange={(event) => onChange(event.target.checked)}
             className="font-bold"

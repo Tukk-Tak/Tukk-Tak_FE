@@ -72,6 +72,7 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
                      id={inputId}
                      value={form.slug}
                      maxLength={SLUG_MAX}
+                     aria-required
                      autoComplete="off"
                      spellCheck={false}
                      aria-invalid={form.slugError !== null || undefined}
