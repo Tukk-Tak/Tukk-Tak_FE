@@ -56,7 +56,8 @@ export function EditorCanvas({
             </ScrollArea>
          </div>
          <CanvasInfoBar device={device} siteName={siteName} label={infoLabel} />
-         <DeviceToggle device={device} onDeviceChange={onDeviceChange} />
+         {/* 기기 폭이 적용되지 않는 내용에서는 눌러도 바뀌는 것이 없어서 꺼 둔다. */}
+         <DeviceToggle device={device} onDeviceChange={onDeviceChange} disabled={plain} />
       </div>
    );
 }

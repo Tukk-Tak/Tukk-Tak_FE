@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { getAiDraftPath } from '@/shared/config/routes';
 import { isUnauthorizedError, toApiError } from '@/shared/lib/apiClient';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
@@ -15,6 +16,15 @@ export function useGenerateAiDraft() {
    const router = useRouter();
    const toast = useToast();
    const { run, pending } = useSingleFlight();
+   // 응답을 기다리다가 다른 화면으로 나간 경우에는, 늦게 온 결과로 화면을 옮기거나 안내를 띄우지 않는다.
+   // (접수된 초안은 서버에서 계속 만들어지고, 완성되면 알림이 온다.)
+   const activeRef = useRef(true);
+   useEffect(() => {
+      activeRef.current = true;
+      return () => {
+         activeRef.current = false;
+      };
+   }, []);
 
    const generate = (values: AiDraftValues) =>
       run(async () => {
@@ -22,10 +32,10 @@ export function useGenerateAiDraft() {
          if (!request) return;
          try {
             const draftId = await generateAiDraft(request);
-            router.push(getAiDraftPath(draftId));
+            if (activeRef.current) router.push(getAiDraftPath(draftId));
          } catch (error) {
             // 로그인 시간이 지난 경우는 apiClient가 이미 안내했다.
-            if (isUnauthorizedError(error)) return;
+            if (isUnauthorizedError(error) || !activeRef.current) return;
             toast.show(toApiError(error).message, { tone: 'error' });
          }
       });

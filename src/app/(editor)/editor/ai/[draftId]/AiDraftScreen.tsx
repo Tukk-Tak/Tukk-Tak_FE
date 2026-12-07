@@ -8,6 +8,7 @@ import { useRemainingAi } from '@/entities/plan';
 import { getSiteTitle } from '@/entities/site';
 import { useMemberEntry } from '@/entities/user/model/useMemberEntry';
 import {
+   ApplyDraftModal,
    DiscardDraftModal,
    DraftFailedBar,
    DraftGeneratingCard,
@@ -37,9 +38,12 @@ export function AiDraftScreen({ draftId }: { draftId: number }) {
    const router = useRouter();
    const { entered } = useMemberEntry();
    const { state, retry } = useAiDraft(draftId, entered);
-   const remainingAi = useRemainingAi(entered);
+   // 횟수는 초안이 완성될 때 차감되므로, 완성된 뒤에 불러와야 맞는 값이 나온다.
+   const completed = state.status === 'ready' && state.result.status === 'COMPLETED';
+   const remainingAi = useRemainingAi(entered && completed);
    const [applied, setApplied] = useState(false);
    const [discarding, setDiscarding] = useState(false);
+   const [confirmingApply, setConfirmingApply] = useState(false);
 
    const regenerate = () => router.push(CREATE_WITH_AI_PATH);
    const startBlank = () => router.push(getEditorPathWithTemplate('blank'));
@@ -81,7 +85,7 @@ export function AiDraftScreen({ draftId }: { draftId: number }) {
                topBar={
                   <DraftReadyBar
                      remainingAi={remainingAi}
-                     onApply={() => setApplied(true)}
+                     onApply={() => setConfirmingApply(true)}
                      onRegenerate={regenerate}
                      onDiscard={() => setDiscarding(true)}
                   />
@@ -94,6 +98,12 @@ export function AiDraftScreen({ draftId }: { draftId: number }) {
             >
                <SiteRenderer site={result.content} />
             </EditorDraftLayout>
+            {confirmingApply && (
+               <ApplyDraftModal
+                  onConfirm={() => setApplied(true)}
+                  onCancel={() => setConfirmingApply(false)}
+               />
+            )}
             {discarding && (
                <DiscardDraftModal
                   onApply={() => {

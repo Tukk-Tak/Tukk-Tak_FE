@@ -16,6 +16,7 @@ export { DiscardDraftModal } from './ui/DiscardDraftModal';
 export { DraftFailedBar } from './ui/DraftFailedBar';
 export { DraftGeneratingCard } from './ui/DraftGeneratingCard';
 export { DraftReadyBar } from './ui/DraftReadyBar';
+export { ApplyDraftModal } from './ui/ApplyDraftModal';
 export { GenerateConfirmModal } from './ui/GenerateConfirmModal';
 export { LeaveConfirmModal, type LeaveModalKind } from './ui/LeaveConfirmModal';
 export { MoodStep } from './ui/MoodStep';

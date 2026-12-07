@@ -51,6 +51,13 @@ export function ReferenceImageField() {
    const [error, setError] = useState<string | null>(null);
    // 색을 뽑는 사이에 이미지를 지우거나 바꾸면, 늦게 끝난 결과가 지금 이미지의 색을 덮어쓰지 않게 가장 최근 이미지를 기억한다.
    const latestImageRef = useRef<File | null>(null);
+   // 단계를 옮겨 이 필드가 사라진 뒤에 끝난 결과도 버린다.
+   useEffect(
+      () => () => {
+         latestImageRef.current = null;
+      },
+      [],
+   );
 
    const files = values.referenceImages;
    const full = files.length >= MAX_REFERENCE_IMAGES;

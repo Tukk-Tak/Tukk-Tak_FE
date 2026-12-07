@@ -20,7 +20,7 @@ export const BLOCK_LIMITS = {
    galleryImageCount: 12,
 
    footerBrandName: 20,
-   footerAddress: 60,
+   footerAddress: 100,
    footerPhone: 20,
    footerHours: 40,
    footerSocialCount: 5,

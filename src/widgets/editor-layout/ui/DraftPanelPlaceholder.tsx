@@ -21,7 +21,11 @@ export function DraftPanelPlaceholder({ message, loading }: { message: string; l
             <span className="flex size-11 items-center justify-center rounded-full bg-brand-orange-light text-brand-orange">
                <Sparkles aria-hidden className="size-5" />
             </span>
-            <p className="text-xs font-bold break-keep whitespace-pre-line text-black/60">
+            {/* 만드는 중에서 완성·실패로 문구가 바뀌면 화면 읽기 프로그램이 읽어 준다. */}
+            <p
+               role="status"
+               className="text-xs font-bold break-keep whitespace-pre-line text-black/60"
+            >
                {message}
             </p>
             {loading && (
