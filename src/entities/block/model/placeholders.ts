@@ -12,7 +12,7 @@ export const PLACEHOLDER = {
    itemName: '메뉴 이름',
    itemDescription: '설명',
    itemPrice: '가격',
-   // TODO: 푸터 대체 문구는 AI 초안의 FOOTER_PLACEHOLDERS(features/ai-draft)와 같은 문구이다. 하나로 모을지 정한다.
+   // 서버가 AI 초안의 빈 푸터 항목을 채우는 문구와 같다. (문구를 바꾸면 백엔드와 맞춘다.)
    address: '가게 주소를 입력해 주세요',
    phone: '전화번호를 입력해 주세요',
    hours: '영업시간을 입력해 주세요',

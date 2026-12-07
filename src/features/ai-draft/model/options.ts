@@ -54,6 +54,8 @@ export const MOOD_NOTE_MAX = 150;
 // 참고 이미지. 지금은 한 장만 받는다. 늘리려면 이 값만 바꾸면 된다.
 export const MAX_REFERENCE_IMAGES = 1;
 export const REFERENCE_IMAGE_TYPES = ['image/png', 'image/jpeg'];
+// 이미지에서 뽑아 후보로 보여 줄 색의 개수
+export const MAX_REFERENCE_COLORS = 3;
 // TODO: 파일 크기 제한은 백엔드와 정해서 채운다. (지금은 형식만 검사한다.)
 
 // 3단계 구조·스케일
@@ -115,18 +117,12 @@ export type PhotoCount = (typeof PHOTO_COUNTS)[number]['key'];
 
 // 4단계 포함 섹션
 // 푸터에 보여줄 정보. 켜고 입력한 값만 푸터에 들어간다. (끄면 입력 칸이 사라지고 값도 비운다.)
-export const FOOTER_ADDRESS_MAX = 60;
+export const FOOTER_ADDRESS_MAX = 100;
 export const FOOTER_PHONE_MAX = 20;
 export const FOOTER_HOURS_MAX = 40;
 
-// 켰는데 비워 둔 항목은 초안 푸터에 이 문구로 자리를 잡아 준다. (템플릿 샘플 문구와 같은 방식)
-// SNS 링크는 푸터가 올바른 링크만 그리므로 대체 문구를 넣을 수 없다. 켜고 비우면 푸터에 아무것도 나오지 않는다.
-// TODO: 초안을 만들 때(AI 생성 작업) 이 문구를 푸터 내용에 넣는다.
-export const FOOTER_PLACEHOLDERS = {
-   address: '가게 주소를 입력해 주세요',
-   phone: '전화번호를 입력해 주세요',
-   hours: '영업시간을 입력해 주세요',
-} as const;
+// 켰는데 비워 둔 푸터 항목은 서버가 초안을 만들 때 대체 문구("가게 주소를 입력해 주세요" 등)로 채워 준다. 그래서 프론트는 빈 값을 null로 보내면 된다.
+// SNS 링크는 푸터가 올바른 링크만 그리므로, 켜고 비우면 푸터에 아무것도 나오지 않는다.
 
 // 강조 특징. 히어로 뱃지로 보여 준다. 프리셋과 직접 입력한 것을 합쳐 최대 3개이다.
 export const HIGHLIGHT_PRESETS = [

@@ -19,6 +19,8 @@ export interface AiDraftValues {
    moodNote: string;
    // 참고 이미지(선택)
    referenceImages: File[];
+   // 참고 이미지에서 뽑은 대표색 후보(대문자 hex). 색 선택 칸에 후보로 보여 주고, 고른 것만 moodColors에 들어간다.
+   referenceColors: string[];
 
    // 3단계 구조·스케일
    menuCount: MenuCount | null;
@@ -47,6 +49,7 @@ export const EMPTY_AI_DRAFT_VALUES: AiDraftValues = {
    moodColors: [],
    moodNote: '',
    referenceImages: [],
+   referenceColors: [],
    menuCount: null,
    photoCount: null,
    footerAddressOn: false,
