@@ -7,7 +7,8 @@ export interface ChangePasswordInput {
 }
 
 // 성공 응답의 안내 문구. 서버가 주는 문구와 같은 뜻이다. (apiFetch는 응답의 data만 돌려줘서, 성공 문구는 화면이 가지고 있다.)
-export const PASSWORD_CHANGED_MESSAGE = '비밀번호가 변경되었어요. 다시 로그인해주세요.';
+export const PASSWORD_CHANGED_TITLE = '비밀번호가 변경되었어요';
+export const PASSWORD_CHANGED_DESCRIPTION = '다시 로그인해주세요';
 
 // 비밀번호 변경 PATCH /members/me/password (Bearer 토큰)
 // 성공하면 서버가 이 계정의 기존 로그인(토큰)을 모두 무효화하고 리프레시 쿠키를 지운다. 그래서 호출한 쪽은 로그아웃하고 로그인 화면으로 보낸다.
