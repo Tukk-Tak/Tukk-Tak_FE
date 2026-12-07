@@ -7,6 +7,8 @@ import { EditorHeader, type EditorMode } from '@/features/editor-header';
 import { useSaveSite } from '@/features/editor-save';
 import { EditorSelectionProvider } from '@/features/editor-selection';
 import { useEditorSite, useEditorSiteStore } from '@/features/editor-site';
+import { DeployCompleteModal, DeployModal, RedeployModal } from '@/features/site-deploy';
+import { useDeployFlow } from '../model/useDeployFlow';
 import type { DeviceKind, PanelTab } from '../types';
 import { EditorCanvas } from './EditorCanvas';
 import { EditorPanel } from './EditorPanel';
@@ -14,13 +16,20 @@ import { EditorPanel } from './EditorPanel';
 interface EditorLayoutProps {
    siteId: number | null; // 아직 저장한 적이 없으면 null
    siteStatus: SiteStatus;
+   hasUnpublishedChanges: boolean;
    aiDraftId?: number; // 저장하지 않은 AI 초안으로 시작했을 때. 첫 저장에 함께 보낸다.
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
 }
 
 // 에디터 화면의 틀. 상단 바, 왼쪽 캔버스, 오른쪽 패널을 배치하고 화면 상태(모드, 기기, 탭)를 갖는다.
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
-export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: EditorLayoutProps) {
+export function EditorLayout({
+   siteId,
+   siteStatus,
+   hasUnpublishedChanges,
+   aiDraftId,
+   children,
+}: EditorLayoutProps) {
    const session = useSession();
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
@@ -41,7 +50,13 @@ export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: Editor
       window.history.replaceState(null, '', `/editor/${createdId}`);
    }, []);
 
-   const { save, saving, unsaved, status } = useSaveSite({
+   const {
+      siteId: savedSiteId,
+      save,
+      saving,
+      unsaved,
+      status,
+   } = useSaveSite({
       site,
       savedSite,
       getSnapshot: store.getState,
@@ -51,6 +66,19 @@ export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: Editor
       canAutosave: Boolean(session.user),
       onCreated: handleCreated,
    });
+   const deploy = useDeployFlow({
+      siteId: savedSiteId,
+      siteStatus,
+      hasUnpublishedChanges,
+      savedSite,
+      unsaved,
+      getSiteContent: () => store.getState().site,
+   });
+
+   const previewFromModal = () => {
+      deploy.close();
+      setMode('preview');
+   };
 
    // 단축키: Ctrl(Cmd)+Z 되돌리기, Ctrl(Cmd)+Shift+Z 또는 Ctrl+Y 다시하기. 편집 모드에서만 동작한다.
    // 입력칸 안에서도 브라우저 기본 되돌리기 대신 이 기능을 쓴다. (입력값을 사이트 내용이 들고 있어서 기본 되돌리기와 어긋난다)
@@ -83,7 +111,9 @@ export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: Editor
                hasUnsaved={unsaved}
                saving={saving}
                onSave={() => save()}
-               published={siteStatus === 'PUBLISHED'}
+               published={deploy.published}
+               unreflected={deploy.unreflected}
+               onDeploy={deploy.start}
                canUndo={canUndo}
                canRedo={canRedo}
                onUndo={undo}
@@ -105,6 +135,25 @@ export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: Editor
                </div>
             </div>
          </div>
+         {deploy.step?.name === 'form' && (
+            <DeployModal
+               siteId={deploy.step.siteId}
+               onClose={deploy.close}
+               onPreview={previewFromModal}
+               onDeployed={deploy.complete}
+            />
+         )}
+         {deploy.step?.name === 'redeploy' && (
+            <RedeployModal
+               siteId={deploy.step.siteId}
+               onClose={deploy.close}
+               onPreview={previewFromModal}
+               onRedeployed={deploy.completeRedeploy}
+            />
+         )}
+         {deploy.step?.name === 'complete' && (
+            <DeployCompleteModal url={deploy.step.url} onClose={deploy.close} />
+         )}
       </EditorSelectionProvider>
    );
 }
