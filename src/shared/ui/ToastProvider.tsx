@@ -101,9 +101,34 @@ export function ToastProvider({ children }: { children: ReactNode }) {
          <BackgroundToastContext.Provider value={background}>
             {children}
 
-            {/* 일반 토스트. 모달(z-50)보다 위에 떠야 모달 위에서도 보인다. 컨테이너는 클릭을 막지 않는다.
-                좁은 화면에서는 토스트가 화면 폭을 거의 다 써서, 오른쪽 아래 도우미 버튼 위로 올려 띄운다. */}
+            {/* 토스트 자리. 모달(z-50)보다 위에 떠야 모달 위에서도 보인다. 컨테이너는 클릭을 막지 않는다.
+                - 좁은 화면: 한 줄로 쌓는다. 백그라운드 토스트가 일반 토스트 바로 위에 오고, 일반 토스트가 없으면 그 자리로 내려온다.
+                  토스트가 화면 폭을 거의 다 써서, 오른쪽 아래 도우미 버튼 위로 올려 띄운다.
+                - 넓은 화면: 일반 토스트는 아래 가운데, 백그라운드 토스트는 오른쪽 아래 도우미 버튼 바로 위에 따로 띄운다. */}
             <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6">
+               {/* 백그라운드 토스트. 진행 중에서 결과로 바뀌면 새로 그려서(key) 결과를 다시 읽어 준다. 결과는 시간이 지나면 닫힌다.
+                   도우미 창이 열려 있으면(FaqWidget이 html에 data-faq-open을 붙인다) 창을 가리지 않게 창 왼쪽으로 비켜 띄운다.
+                   (창 너비 22.5rem + 오른쪽 여백 1.5rem + 간격 0.75rem. 창 옆에 놓을 자리가 있는 lg부터만 비킨다.) */}
+               {tasks.length > 0 && (
+                  <div className="flex w-full max-w-md flex-col gap-2 sm:fixed sm:right-6 sm:bottom-24 sm:w-96 sm:max-w-none lg:in-data-[faq-open]:right-[24.75rem]">
+                     {tasks.map((task) => (
+                        <ToastCard
+                           key={`${task.id}-${task.status}`}
+                           tone={task.status === 'running' ? 'progress' : task.status}
+                           title={task.title}
+                           description={task.description}
+                           action={task.action}
+                           timer={
+                              task.status === 'running'
+                                 ? undefined
+                                 : { duration: LONG_DURATION, round: 0 }
+                           }
+                           onClose={() => closeTask(task.id)}
+                        />
+                     ))}
+                  </div>
+               )}
+
                {toasts.map((toast) => (
                   <div key={toast.id} className="w-full max-w-md">
                      <ToastCard
@@ -115,26 +140,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                         onClose={() => close(toast.id)}
                      />
                   </div>
-               ))}
-            </div>
-
-            {/* 백그라운드 토스트. 헤더 바로 아래 오른쪽에 둔다.
-                진행 중에서 결과로 바뀌면 새로 그려서(key) 결과를 다시 읽어 준다. 결과는 일반 토스트처럼 시간이 지나면 닫힌다. */}
-            <div className="pointer-events-none fixed inset-x-4 top-[calc(var(--header-height)+0.75rem)] z-[60] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:w-96">
-               {tasks.map((task) => (
-                  <ToastCard
-                     key={`${task.id}-${task.status}`}
-                     tone={task.status === 'running' ? 'progress' : task.status}
-                     title={task.title}
-                     description={task.description}
-                     action={task.action}
-                     timer={
-                        task.status === 'running'
-                           ? undefined
-                           : { duration: LONG_DURATION, round: 0 }
-                     }
-                     onClose={() => closeTask(task.id)}
-                  />
                ))}
             </div>
          </BackgroundToastContext.Provider>
