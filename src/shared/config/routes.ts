@@ -21,6 +21,11 @@ export const PROFILE_EDIT_PATH = '/mypage/profile/edit';
 // 비밀번호 재설정. 로그인 화면의 "비밀번호를 잊으셨나요?"가 이 주소로 보낸다.
 export const FIND_PASSWORD_PATH = '/find-password';
 
+// 저장된 사이트를 에디터에서 연다.
+export function getEditorPath(siteId: number) {
+   return `/editor/${siteId}`;
+}
+
 // 선택한 템플릿으로 에디터를 연다.
 // 아직 저장하지 않은 새 사이트는 /editor/temp 에서 편집하고, 처음 저장하면 /editor/{siteId}로 바뀐다.
 export function getEditorPathWithTemplate(templateId: string) {
@@ -34,3 +39,11 @@ export const ADMIN_BUSINESS_PATH = '/admin/business-verification';
 export const ADMIN_PAYMENTS_PATH = '/admin/payments';
 export const ADMIN_DEPLOY_SITES_PATH = '/admin/deploy-sites';
 export const ADMIN_DEPLOY_ERRORS_PATH = '/admin/deploy-errors';
+
+// 내 사이트 목록. AI 초안이 만들어지는 동안 "다른 작업 하러 가기"가 이 주소로 보낸다.
+export const MY_SITES_PATH = '/mypage/sites';
+
+// AI 초안 확인 화면. 만드는 중, 완성, 실패를 모두 이 주소에서 보여 준다.
+export function getAiDraftPath(draftId: number) {
+   return `/editor/ai/${draftId}`;
+}

@@ -14,12 +14,13 @@ import { EditorPanel } from './EditorPanel';
 interface EditorLayoutProps {
    siteId: number | null; // 아직 저장한 적이 없으면 null
    siteStatus: SiteStatus;
+   aiDraftId?: number; // 저장하지 않은 AI 초안으로 시작했을 때. 첫 저장에 함께 보낸다.
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
 }
 
 // 에디터 화면의 틀. 상단 바, 왼쪽 캔버스, 오른쪽 패널을 배치하고 화면 상태(모드, 기기, 탭)를 갖는다.
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
-export function EditorLayout({ siteId, siteStatus, children }: EditorLayoutProps) {
+export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: EditorLayoutProps) {
    const session = useSession();
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
@@ -46,6 +47,7 @@ export function EditorLayout({ siteId, siteStatus, children }: EditorLayoutProps
       getSnapshot: store.getState,
       markSaved,
       initialSiteId: siteId,
+      aiDraftId,
       canAutosave: Boolean(session.user),
       onCreated: handleCreated,
    });

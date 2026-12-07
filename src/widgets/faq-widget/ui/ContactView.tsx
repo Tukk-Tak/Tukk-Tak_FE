@@ -49,7 +49,10 @@ export function ContactView({ onNavigate, onLoginRequired }: ContactViewProps) {
       if (await copyText(SUPPORT_EMAIL)) {
          toast.show('이메일 주소를 복사했어요', { tone: 'success' });
       } else {
-         toast.show('복사하지 못했어요. 이메일 주소를 직접 복사해주세요', { tone: 'error' });
+         toast.show('복사하지 못했어요', {
+            tone: 'error',
+            description: '이메일 주소를 직접 복사해주세요',
+         });
       }
    };
 

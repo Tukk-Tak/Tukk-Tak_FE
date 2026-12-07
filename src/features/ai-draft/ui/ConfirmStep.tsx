@@ -120,7 +120,7 @@ export function ConfirmStep({ onEdit }: ConfirmStepProps) {
             AI가 이 내용으로 초안을 만들어요. 수정을 원하는 경우, 각 항목의 수정 버튼을 눌러 주세요
          </p>
 
-         <div className="mt-6 grid gap-4 md:grid-cols-2">
+         <div className="mt-6 grid gap-3 md:grid-cols-2">
             <SummaryCard
                title="기본 정보"
                onEdit={() => onEdit('basic')}
@@ -209,7 +209,7 @@ export function ConfirmStep({ onEdit }: ConfirmStepProps) {
          </div>
 
          {/* AI 횟수 정책: 초안이 만들어졌을 때만 차감한다. */}
-         <p className="mt-4 rounded-lg bg-[#F7F0E8] px-5 py-4 text-xs text-[#79716B]">
+         <p className="mt-2 rounded-lg bg-[#F7F0E8] px-5 py-4 text-xs text-[#79716B]">
             초안을 만들면 AI 사용 횟수가 1회가 차감돼요. 실패할 경우 차감되지 않아요. 만든 초안은
             적용하기 전에 확인할 수 있어요.
          </p>

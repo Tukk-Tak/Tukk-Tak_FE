@@ -2,12 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { usePlan } from '@/entities/plan';
+import { useRemainingAi } from '@/entities/plan';
 import {
    AiDraftFormProvider,
    BasicInfoStep,
    ConfirmStep,
    type EditableStepId,
+   GenerateConfirmModal,
    MoodStep,
    isMoodComplete,
    isScaleComplete,
@@ -21,8 +22,8 @@ import {
    useLeaveGuard,
    isBasicInfoComplete,
    useAiDraftForm,
+   useGenerateAiDraft,
 } from '@/features/ai-draft';
-import { PLAN_LIMITS } from '@/shared/config/plans';
 import { CREATE_PATH, getEditorPathWithTemplate } from '@/shared/config/routes';
 import { ScrollArea } from '@/shared/ui/ScrollArea';
 import { AI_DRAFT_STEP_COUNT, AI_DRAFT_STEPS } from '../model/steps';
@@ -44,11 +45,14 @@ export function AiDraftWizard() {
 // 단계는 주소가 아니라 화면 상태로 바꾼다. 그래서 브라우저 뒤로 가기는 단계가 아니라 허브로 나간다.
 function WizardBody() {
    const router = useRouter();
-   const planState = usePlan();
+   const remainingAi = useRemainingAi();
    const { values } = useAiDraftForm();
    const [current, setCurrent] = useState(0);
    const viewportRef = useRef<HTMLDivElement>(null);
    // 직접 누른 [이전](1단계)과 [건너뛰고 직접 편집하기]의 확인 모달. 뒤로 가기·헤더 링크는 useLeaveGuard가 맡는다.
+   // 마지막 단계의 [AI로 초안 만들기]를 누르면 한 번 더 확인한다.
+   const [confirmingSubmit, setConfirmingSubmit] = useState(false);
+   const { generate, pending: generating } = useGenerateAiDraft();
    const [leaveRequest, setLeaveRequest] = useState<Exclude<LeaveModalKind, 'page'> | null>(null);
 
    // 입력한 값이 하나라도 있을 때만 나가기 전에 확인을 받는다.
@@ -63,10 +67,6 @@ function WizardBody() {
       isSectionsComplete(values);
    // 필수 항목을 모두 채운 단계는 사이드바에서 숫자 대신 체크로 보여 준다.
    const completed = AI_DRAFT_STEPS.map((step) => isStepComplete(step.id, values));
-
-   // TODO: 서버에서 이번 달 남은 횟수를 받으면 교체한다. (허브와 같은 임시 값)
-   const remainingAi =
-      planState.status === 'loading' ? null : PLAN_LIMITS[planState.plan.tier].aiUsagePerMonth;
 
    // 모든 단계 이동(이전, 다음, 단계 목록, 수정 버튼)이 이 함수를 거친다. 새 단계의 제목이 보이도록 본문을 맨 위로 올린다.
    const moveTo = (next: number) => {
@@ -87,7 +87,14 @@ function WizardBody() {
    const goToStep = (stepId: EditableStepId) =>
       moveTo(AI_DRAFT_STEPS.findIndex((step) => step.id === stepId));
 
+   const isLast = current === AI_DRAFT_STEP_COUNT - 1;
+
    const goNext = () => moveTo(Math.min(current + 1, AI_DRAFT_STEP_COUNT - 1));
+
+   const confirmSubmit = () => {
+      setConfirmingSubmit(false);
+      void generate(values);
+   };
 
    const skip = () => {
       if (hasInput) setLeaveRequest('skip');
@@ -146,16 +153,22 @@ function WizardBody() {
          </div>
 
          <WizardFooter
-            isLast={current === AI_DRAFT_STEP_COUNT - 1}
-            canSubmit={canSubmit}
+            isLast={isLast}
+            canSubmit={canSubmit && !generating}
             remainingAi={remainingAi}
             onPrev={goPrev}
-            onNext={goNext}
+            onNext={isLast ? () => setConfirmingSubmit(true) : goNext}
             onSkip={skip}
          />
 
          {guard.request && (
             <LeaveConfirmModal kind="page" onConfirm={guard.confirm} onCancel={guard.cancel} />
+         )}
+         {confirmingSubmit && (
+            <GenerateConfirmModal
+               onConfirm={confirmSubmit}
+               onCancel={() => setConfirmingSubmit(false)}
+            />
          )}
          {leaveRequest && (
             <LeaveConfirmModal

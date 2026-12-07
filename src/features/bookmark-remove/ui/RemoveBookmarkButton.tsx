@@ -33,8 +33,9 @@ export function RemoveBookmarkButton({ postId, onRemoved }: RemoveBookmarkButton
             onRemoved();
          } else {
             // 다른 곳에서 이미 해제된 글이라, 이 요청이 오히려 다시 북마크했다. 해제되지 않았다는 사실과 다시 하는 방법을 알린다.
-            toast.show('이미 해제된 글이라 다시 북마크됐어요. 해제하려면 한 번 더 눌러주세요.', {
+            toast.show('이미 해제된 글이라 다시 북마크됐어요', {
                tone: 'info',
+               description: '해제하려면 한 번 더 눌러주세요',
             });
          }
       } catch (error) {

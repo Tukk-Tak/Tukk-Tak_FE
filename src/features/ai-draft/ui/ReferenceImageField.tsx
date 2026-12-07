@@ -3,7 +3,12 @@
 import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useAiDraftForm } from '../model/AiDraftFormContext';
-import { MAX_REFERENCE_IMAGES, REFERENCE_IMAGE_TYPES } from '../model/options';
+import { extractColors } from '../model/extractColors';
+import {
+   MAX_REFERENCE_COLORS,
+   MAX_REFERENCE_IMAGES,
+   REFERENCE_IMAGE_TYPES,
+} from '../model/options';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 
 // 올린 이미지 한 장의 미리보기. 미리보기 주소는 메모리를 잡고 있으므로 바뀌거나 사라질 때 해제한다.
@@ -44,9 +49,29 @@ export function ReferenceImageField() {
    const inputRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
    const [error, setError] = useState<string | null>(null);
+   // 색을 뽑는 사이에 이미지를 지우거나 바꾸면, 늦게 끝난 결과가 지금 이미지의 색을 덮어쓰지 않게 가장 최근 이미지를 기억한다.
+   const latestImageRef = useRef<File | null>(null);
+   // 단계를 옮겨 이 필드가 사라진 뒤에 끝난 결과도 버린다.
+   useEffect(
+      () => () => {
+         latestImageRef.current = null;
+      },
+      [],
+   );
 
    const files = values.referenceImages;
    const full = files.length >= MAX_REFERENCE_IMAGES;
+
+   // 이미지 목록을 바꾸고, 첫 이미지에서 대표색 후보를 다시 뽑는다. 이미지가 없으면 후보도 비운다.
+   const changeFiles = (next: File[]) => {
+      const target = next[0] ?? null;
+      latestImageRef.current = target;
+      update({ referenceImages: next, referenceColors: [] });
+      if (!target) return;
+      void extractColors(target, MAX_REFERENCE_COLORS).then((colors) => {
+         if (latestImageRef.current === target) update({ referenceColors: colors });
+      });
+   };
 
    const addFiles = (picked: File[]) => {
       const valid = picked.filter((file) => REFERENCE_IMAGE_TYPES.includes(file.type));
@@ -59,7 +84,7 @@ export function ReferenceImageField() {
       } else {
          setError(null);
       }
-      if (accepted.length > 0) update({ referenceImages: [...files, ...accepted] });
+      if (accepted.length > 0) changeFiles([...files, ...accepted]);
    };
 
    const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
@@ -83,7 +108,7 @@ export function ReferenceImageField() {
                      file={file}
                      onRemove={() => {
                         setError(null);
-                        update({ referenceImages: files.filter((_, i) => i !== index) });
+                        changeFiles(files.filter((_, i) => i !== index));
                      }}
                   />
                ))}
@@ -123,8 +148,10 @@ export function ReferenceImageField() {
                      <Plus className="size-4" aria-hidden />
                      참고 이미지 올리기
                   </span>
-                  {/* TODO: 이 문구는 AI 서버가 참고 이미지에서 대표색을 뽑아 쓴다는 전제이다. 화면에서 색을 뽑지는 않는다. 서버 동작이 달라지면 문구도 함께 고친다. */}
-                  <span className="text-xs text-[#A6A09B]">대표색을 뽑아 팔레트 참고로 써요</span>
+                  {/* 이미지는 서버로 보내지 않는다. 대표색은 브라우저에서 뽑아 색 선택 칸에 후보로 보여 준다. */}
+                  <span className="text-xs text-[#A6A09B]">
+                     대표색을 뽑아 색 후보로 보여 드려요
+                  </span>
                   <span className="text-xs text-[#A6A09B]">
                      눌러서 고르거나 끌어다 놓을 수 있어요 (png, jpg)
                   </span>
