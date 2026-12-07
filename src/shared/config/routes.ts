@@ -39,3 +39,11 @@ export const ADMIN_BUSINESS_PATH = '/admin/business-verification';
 export const ADMIN_PAYMENTS_PATH = '/admin/payments';
 export const ADMIN_DEPLOY_SITES_PATH = '/admin/deploy-sites';
 export const ADMIN_DEPLOY_ERRORS_PATH = '/admin/deploy-errors';
+
+// 내 사이트 목록. AI 초안이 만들어지는 동안 "다른 작업 하러 가기"가 이 주소로 보낸다.
+export const MY_SITES_PATH = '/mypage/sites';
+
+// AI 초안 확인 화면. 만드는 중, 완성, 실패를 모두 이 주소에서 보여 준다.
+export function getAiDraftPath(draftId: number) {
+   return `/editor/ai/${draftId}`;
+}

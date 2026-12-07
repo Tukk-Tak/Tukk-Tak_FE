@@ -3,8 +3,7 @@
 import { LayoutTemplate, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { usePlan } from '@/entities/plan';
-import { PLAN_LIMITS } from '@/shared/config/plans';
+import { useRemainingAi } from '@/entities/plan';
 import { getEditorPathWithTemplate } from '@/shared/config/routes';
 import { ScrollArea } from '@/shared/ui/ScrollArea';
 import type { StartMethod } from '../model/startMethod';
@@ -18,15 +17,11 @@ interface CreateHubProps {
 // 새 사이트를 만드는 방식을 고르는 화면. AI로 초안을 만들거나, 템플릿에서 시작한다.
 // 카드를 누르면 선택(다시 누르면 해제)되고, 카드 안의 버튼을 누르면 그 방식으로 이동한다.
 export function CreateHub({ initialMethod }: CreateHubProps) {
-   const planState = usePlan();
+   const remainingAi = useRemainingAi();
    const [selected, setSelected] = useState<StartMethod | null>(initialMethod);
 
    const toggle = (method: StartMethod) =>
       setSelected((current) => (current === method ? null : method));
-
-   // TODO: 서버에서 이번 달 남은 횟수를 받으면 교체한다. 지금은 사용 기록이 없다고 보고 플랜의 월 한도를 보여 준다.
-   const remainingAi =
-      planState.status === 'loading' ? null : PLAN_LIMITS[planState.plan.tier].aiUsagePerMonth;
 
    return (
       <ScrollArea className="h-full">

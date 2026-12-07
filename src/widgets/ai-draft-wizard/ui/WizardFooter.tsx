@@ -43,7 +43,7 @@ export function WizardFooter({
                   <span className="max-sm:hidden">건너뛰고 직접 편집하기</span>
                   <span className="sm:hidden">건너뛰기</span>
                </button>
-               {/* TODO: 마지막 단계의 버튼은 모든 필수 항목을 입력했을 때만 켠다. 눌렀을 때의 동작은 AI 생성 작업에서 연결한다. */}
+               {/* 마지막 단계의 버튼은 모든 필수 항목을 입력했고 요청 중이 아닐 때만 켠다. */}
                <Button size="form" onClick={onNext} disabled={isLast && !canSubmit}>
                   {isLast ? 'AI로 초안 만들기' : '다음'}
                   {!isLast && <ArrowRight className="ml-1.5 size-4" aria-hidden />}

@@ -132,6 +132,27 @@ export function MoodColors() {
             )}
          </div>
 
+         {values.referenceColors.length > 0 && (
+            <div className="mt-6">
+               <p className="text-xs font-semibold text-[#79716B]">참고 이미지에서 뽑은 색</p>
+               <div className="mt-3 grid max-w-80 grid-cols-6 gap-3.5">
+                  {values.referenceColors.map((hex) => {
+                     const isSelected = selected.includes(hex);
+                     return (
+                        <Swatch
+                           key={hex}
+                           hex={hex}
+                           label={`이미지에서 뽑은 색 ${hex}`}
+                           selected={isSelected}
+                           disabled={full && !isSelected}
+                           onClick={() => togglePalette(hex)}
+                        />
+                     );
+                  })}
+               </div>
+            </div>
+         )}
+
          {pickerOpen && (
             <ColorPickerModal
                title="색 직접 고르기"

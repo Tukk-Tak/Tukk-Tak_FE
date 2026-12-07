@@ -1,10 +1,8 @@
-'use client';
-
 import { Sparkles } from 'lucide-react';
 import type { AiDraftSummary } from '@/entities/site';
-import { Button } from '@/shared/ui/Button';
+import { getAiDraftPath } from '@/shared/config/routes';
+import { ButtonLink } from '@/shared/ui/ButtonLink';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
-import { useToast } from '@/shared/ui/toastContext';
 import { formatRemainingDays } from '../model/formatRemainingDays';
 import { formatSiteDate } from '../model/formatSiteDate';
 import { CardShell } from './CardShell';
@@ -30,11 +28,7 @@ const DRAFT_THUMBNAIL = (
 
 // 만들어졌지만 아직 저장하지 않은 AI 초안의 카드
 export function AiDraftCard({ draft }: { draft: AiDraftSummary }) {
-   const toast = useToast();
    const date = formatSiteDate(draft.createdAt);
-
-   // TODO: [#143] 초안 확인 화면을 만들면 draft.draftId로 이동한다.
-   const handleOpen = () => toast.show('초안 확인 화면은 준비 중이에요.', { tone: 'info' });
 
    return (
       <CardShell
@@ -45,7 +39,7 @@ export function AiDraftCard({ draft }: { draft: AiDraftSummary }) {
          note={['완성된 초안을 확인해주세요', formatRemainingDays(draft.remainingDays)]
             .filter(Boolean)
             .join(' · ')}
-         actions={<Button onClick={handleOpen}>초안 확인하기</Button>}
+         actions={<ButtonLink href={getAiDraftPath(draft.draftId)}>초안 확인하기</ButtonLink>}
       />
    );
 }
