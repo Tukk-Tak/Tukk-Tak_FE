@@ -32,15 +32,26 @@ function classify(error: ApiError): FailureKind {
    return error.status >= 500 ? 'retry' : 'restart';
 }
 
-function describeDone({ planName, startDate, endDate }: ConfirmedPayment): string {
+interface DoneMessage {
+   title: string;
+   description?: string;
+}
+
+function describeDone({ planName, startDate, endDate }: ConfirmedPayment): DoneMessage {
    const start = parseIsoDate(startDate);
    const end = parseIsoDate(endDate);
-   if (!start || !end) return `${planName} 플랜 결제가 완료됐어요`;
-   // 남은 이용권 뒤에 이어지는 결제는 아직 시작하지 않았다.
+   if (!start || !end) return { title: `${planName} 플랜 결제가 완료됐어요` };
+   // 남은 이용권 뒤에 이어지는 결제(연장)는 아직 시작하지 않았다. 새 종료일을 제목에, 시작일을 설명에 둔다.
    if (startDate > toIsoDate(getTodayKst())) {
-      return `${planName} 이용권을 결제했어요.\n${formatDotDate(start)}부터 ${formatDotDate(end)}까지 이용할 수 있어요`;
+      return {
+         title: `${planName} 플랜을 연장했어요 · 새 종료일 ${formatDotDate(end)}`,
+         description: `${formatDotDate(start)}부터 이어서 적용돼요`,
+      };
    }
-   return `${planName} 플랜을 시작했어요.\n${formatDotDate(end)}까지 이용할 수 있어요`;
+   return {
+      title: `${planName} 플랜을 시작했어요`,
+      description: `${formatDotDate(end)}까지 이용할 수 있어요`,
+   };
 }
 
 // 결제창에서 돌아온 화면의 승인 처리. 성공하면 안내를 띄우고 결제 내역으로 옮겨 가며, 실패하면 이유를 돌려준다.
@@ -60,8 +71,8 @@ export function useConfirmPayment() {
       let ignore = false;
 
       // 주문 기록 정리와 플랜 갱신은 화면을 떠나도 해야 해서 confirmPaymentOnce가 한다. 여기서는 안내와 이동만 한다.
-      const finish = (message: string) => {
-         toast.show(message, { tone: 'success' });
+      const finish = ({ title, description }: DoneMessage) => {
+         toast.show(title, { tone: 'success', description });
          router.replace(PAYMENT_DONE_PATH);
       };
 
@@ -86,7 +97,7 @@ export function useConfirmPayment() {
             const error = toApiError(caught);
             // 이미 승인된 주문이다. (승인 뒤에 새로고침한 경우 등) 성공으로 본다.
             if (error.code === 'PAYMENT-ALREADY-PROCESSED') {
-               finish('결제가 완료됐어요');
+               finish({ title: '결제가 완료됐어요' });
                return;
             }
             const kind = classify(error);

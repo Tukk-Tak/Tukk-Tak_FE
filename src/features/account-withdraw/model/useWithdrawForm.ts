@@ -10,7 +10,8 @@ import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 import { useToast } from '@/shared/ui/toastContext';
 
 // 성공 응답의 안내 문구. 서버가 주는 문구와 같다. (apiFetch는 응답의 data만 돌려줘서, 성공 문구는 화면이 가지고 있다.)
-const WITHDRAWN_MESSAGE = '탈퇴가 완료되었어요. 그동안 이용해주셔서 감사합니다.';
+const WITHDRAWN_TITLE = '탈퇴가 완료되었어요';
+const WITHDRAWN_DESCRIPTION = '그동안 이용해주셔서 감사합니다';
 
 // 서버·시스템 쪽 오류인지. 상태가 없는 오류(네트워크 끊김, 시간 초과, 예상 못 한 오류), 요청 과다·잠금(429), 서버 오류(5xx)다.
 // 이런 오류는 입력을 고친다고 풀리지 않아서 빨간 토스트로 알린다.
@@ -89,7 +90,7 @@ export function useWithdrawForm(authProvider: AuthProvider) {
 
             // 서버가 로그인을 무효화했으니 이 브라우저의 로그인도 정리하고, 로그인 화면 대신 메인으로 보낸다.
             // (직접 정리하므로 "시간이 지나서 로그아웃됐어요" 안내는 뜨지 않는다.)
-            toast.show(WITHDRAWN_MESSAGE, { tone: 'success' });
+            toast.show(WITHDRAWN_TITLE, { tone: 'success', description: WITHDRAWN_DESCRIPTION });
             void signOut({ redirectTo: HOME_PATH });
          } catch (error) {
             if (!isSameAccount(getAccessToken(), tokenAtStart)) return;

@@ -21,6 +21,18 @@ export function FaqWidget() {
       if (!visible) setOpen(false);
    }, [visible]);
 
+   // 창이 열려 있는 동안 html에 표시를 남긴다. 오른쪽 아래의 백그라운드 토스트가 이 표시를 보고 창 옆으로 비켜 뜬다.
+   // (토스트는 shared에 있어서 이 위젯을 가져다 쓸 수 없으므로, 화면에 남긴 표시로 알린다.)
+   const panelShown = visible && open;
+   useEffect(() => {
+      if (!panelShown) return;
+      const root = document.documentElement;
+      root.dataset.faqOpen = '';
+      return () => {
+         delete root.dataset.faqOpen;
+      };
+   }, [panelShown]);
+
    if (!visible) return null;
 
    const close = () => {

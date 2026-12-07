@@ -22,7 +22,7 @@ import { useToast } from '@/shared/ui/toastContext';
 export const ADDRESS_MAX_LENGTH = 255;
 
 // 성공 응답의 안내 문구. 서버가 주는 문구와 같은 뜻이다. (apiFetch는 응답의 data만 돌려줘서, 성공 문구는 화면이 가지고 있다.)
-const PROFILE_UPDATED_MESSAGE = '회원 정보가 수정되었어요.';
+const PROFILE_UPDATED_MESSAGE = '회원 정보를 저장했어요';
 
 const PHONE_FORMAT_MESSAGE = '전화번호 형식이 맞지 않아요';
 

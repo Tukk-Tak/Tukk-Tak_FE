@@ -12,8 +12,9 @@ export function ShareButton() {
          await navigator.clipboard.writeText(window.location.href);
          toast.show('링크를 복사했어요', { tone: 'success' });
       } catch {
-         toast.show('링크를 복사하지 못했어요. 주소창의 주소를 직접 복사해주세요', {
+         toast.show('링크를 복사하지 못했어요', {
             tone: 'error',
+            description: '주소창의 주소를 직접 복사해주세요',
          });
       }
    };

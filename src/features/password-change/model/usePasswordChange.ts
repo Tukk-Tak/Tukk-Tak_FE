@@ -7,7 +7,11 @@ import { getAccessToken, isSameAccount } from '@/shared/lib/authToken';
 import { checkPasswordRules, type PasswordRuleResult } from '@/shared/lib/passwordRules';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 import { useToast } from '@/shared/ui/toastContext';
-import { changePassword, PASSWORD_CHANGED_MESSAGE } from '../api/changePassword';
+import {
+   changePassword,
+   PASSWORD_CHANGED_DESCRIPTION,
+   PASSWORD_CHANGED_TITLE,
+} from '../api/changePassword';
 import { PASSWORD_CHANGE_ERROR } from './errorCodes';
 
 // 화면이 먼저 잡는 오류의 문구(시안). 서버가 준 오류는 서버 문구를 그대로 쓴다.
@@ -113,7 +117,10 @@ export function usePasswordChange() {
 
          // 서버가 기존 로그인을 무효화했으니, 이 브라우저의 로그인도 정리하고 다시 로그인하게 한다.
          // (직접 정리하므로 "시간이 지나서 로그아웃됐어요" 안내는 뜨지 않는다.)
-         toast.show(PASSWORD_CHANGED_MESSAGE, { tone: 'success' });
+         toast.show(PASSWORD_CHANGED_TITLE, {
+            tone: 'success',
+            description: PASSWORD_CHANGED_DESCRIPTION,
+         });
          // 응답을 기다리는 사이 다른 탭에서 새로 로그인했다면, 그 새 로그인은 무효화되지 않았으므로 지우지 않는다.
          // (토큰 문자열은 재발급으로 바뀔 수 있으므로 같은 회원의 토큰인지로 비교한다.)
          if (!isSameAccount(getAccessToken(), tokenAtStart)) return;
