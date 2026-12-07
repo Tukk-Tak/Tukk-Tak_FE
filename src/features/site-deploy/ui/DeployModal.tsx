@@ -7,10 +7,9 @@ import { useSubscription } from '@/entities/plan';
 import { getPublicSitePath } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
-import { Input } from '@/shared/ui/Input';
 import { Modal } from '@/shared/ui/Modal';
 import type { DeployResult } from '../api/deploySite';
-import { SLUG_HINT, SLUG_MAX } from '../model/slug';
+import { SLUG_MAX } from '../model/slug';
 import { useDeployForm } from '../model/useDeployForm';
 import { DeployConsent } from './DeployConsent';
 
@@ -44,39 +43,50 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
          className="max-w-md"
       >
          <div className="px-7 py-8">
-            <h2 id={titleId} className="pr-8 text-xl font-bold text-black">
+            <h2 id={titleId} className="px-6 text-center text-xl font-bold text-black">
                사이트 주소를 정해주세요
             </h2>
-            <p className="mt-2 text-sm break-keep text-black/60">
+            <p className="mt-2 text-center text-sm break-keep text-[#79716B]">
                구독을 유지하는 동안 같은 주소를 사용해요.
             </p>
 
             <form onSubmit={submitCheck} className="mt-5">
-               <label htmlFor={inputId} className="mb-1.5 block text-xs text-black/60">
-                  {host}
-                  {getPublicSitePath('')}
-               </label>
-               <div className="flex gap-2">
-                  <Input
+               {/* 주소 앞부분·입력 칸·중복확인을 한 테두리 안에 붙인다. 테두리 색이 입력 상태(선택, 오류)를 알려 준다. */}
+               <div
+                  className={`flex h-11 overflow-hidden rounded-xl border bg-white ${
+                     form.slugError
+                        ? 'border-state-error'
+                        : 'border-brand-line focus-within:border-brand-orange'
+                  }`}
+               >
+                  <label
+                     htmlFor={inputId}
+                     className="flex max-w-[45%] shrink-0 items-center border-r border-brand-line bg-brand-orange-light px-3 text-sm text-[#79716B]"
+                  >
+                     <span className="truncate">
+                        {host}
+                        {getPublicSitePath('')}
+                     </span>
+                  </label>
+                  <input
                      id={inputId}
                      value={form.slug}
                      maxLength={SLUG_MAX}
-                     placeholder="cafe-name"
                      autoComplete="off"
                      spellCheck={false}
-                     invalid={form.slugError !== null}
+                     aria-invalid={form.slugError !== null || undefined}
                      aria-describedby={messageId}
                      readOnly={form.deploying}
                      onChange={(event) => form.changeSlug(event.target.value)}
+                     className="min-w-0 flex-1 px-4 text-sm text-black outline-none placeholder:text-black/25 read-only:bg-field-readonly read-only:text-black/60"
                   />
-                  <Button
+                  <button
                      type="submit"
-                     variant="outline"
-                     size="field"
-                     disabled={!form.slug || form.checking || form.deploying}
+                     disabled={form.checking || form.deploying}
+                     className="shrink-0 cursor-pointer border-l border-brand-line px-4 text-sm font-medium text-black transition-colors not-disabled:hover:bg-brand-orange-light/40 focus-visible:bg-brand-orange-light disabled:cursor-not-allowed disabled:text-black/30"
                   >
                      중복확인
-                  </Button>
+                  </button>
                </div>
             </form>
             <div id={messageId}>
@@ -88,7 +98,9 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
                      사용할 수 있는 주소예요
                   </FieldMessage>
                ) : (
-                  <FieldMessage>{SLUG_HINT}</FieldMessage>
+                  <FieldMessage>
+                     영문 소문자·숫자·하이픈(-), 3~20자, 하이픈으로 시작하거나 끝날 수 없어요.
+                  </FieldMessage>
                )}
             </div>
             {form.available && (
@@ -100,24 +112,27 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
 
             <PublishUsage />
 
-            <div className="mt-3 text-center">
+            <div className="mt-4 text-center">
                <button
                   type="button"
                   disabled={form.deploying}
                   onClick={onPreview}
-                  className="cursor-pointer text-sm text-black/60 underline underline-offset-4 hover:text-black disabled:cursor-not-allowed disabled:text-black/30"
+                  className="cursor-pointer text-sm font-medium hover:font-semibold text-[#79716B] hover:text-brand-brown disabled:cursor-not-allowed disabled:text-black/30"
                >
                   미리보기로 한 번 더 확인하기
                </button>
             </div>
 
-            <div className="mt-4">
-               <DeployConsent
-                  checked={form.agreed}
-                  disabled={form.deploying}
-                  onChange={form.setAgreed}
-               />
-            </div>
+            {/* 동의는 배포할 수 있는 주소를 확인한 뒤에 받는다. */}
+            {form.available && (
+               <div className="mt-4">
+                  <DeployConsent
+                     checked={form.agreed}
+                     disabled={form.deploying}
+                     onChange={form.setAgreed}
+                  />
+               </div>
+            )}
 
             {form.submitError && (
                <div role="alert" className="mt-3 text-sm break-keep text-state-error">
@@ -135,7 +150,7 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
 
             <Button
                size="form"
-               className="mt-4 w-full gap-2"
+               className="mt-5 w-full gap-2"
                disabled={!form.canDeploy}
                onClick={form.deploy}
             >
@@ -152,9 +167,9 @@ function PublishUsage() {
    const { status, subscription } = useSubscription();
 
    return (
-      <div className="mt-5 flex items-center justify-between gap-3 border-t border-brand-line pt-4 text-sm">
-         <span className="text-black/60">현재 사용 현황</span>
-         <span className="font-bold text-black">
+      <div className="mt-5 flex items-center justify-between gap-3 border-y border-brand-line px-3 py-3 text-sm">
+         <span className="text-[#79716B]">현재 사용 현황</span>
+         <span className="font-semibold text-black">
             {status === 'loading' && '확인 중'}
             {status === 'error' && '불러오지 못했어요'}
             {status === 'ready' &&

@@ -72,6 +72,7 @@ export function EditorLayout({
       hasUnpublishedChanges,
       savedSite,
       unsaved,
+      saving,
       getSiteContent: () => store.getState().site,
    });
 
@@ -113,6 +114,7 @@ export function EditorLayout({
                onSave={() => save()}
                published={deploy.published}
                unreflected={deploy.unreflected}
+               hasUnreflectedSave={() => deploy.isUnreflected(store.getState().savedSite)}
                onDeploy={deploy.start}
                canUndo={canUndo}
                canRedo={canRedo}

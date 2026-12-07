@@ -61,6 +61,9 @@ export function useDeployForm(siteId: number, onDeployed: (result: DeployResult)
          return;
       }
       void runCheck(async () => {
+         // 이번 확인이 실패하면 이전 결과로 배포할 수 없어야 한다.
+         setAvailable(false);
+         setAgreed(false);
          setSlugError(null);
          try {
             const result = await checkSlug(slug, siteId);

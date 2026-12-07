@@ -16,6 +16,7 @@ interface UseDeployFlowOptions {
    hasUnpublishedChanges: boolean; // 불러온 시점에 반영 안 된 저장 내용이 있는지
    savedSite: SiteContent; // 마지막으로 저장한 내용
    unsaved: boolean;
+   saving: boolean;
    getSiteContent: () => SiteContent;
 }
 
@@ -27,6 +28,7 @@ export function useDeployFlow({
    hasUnpublishedChanges,
    savedSite,
    unsaved,
+   saving,
    getSiteContent,
 }: UseDeployFlowOptions) {
    const toast = useToast();
@@ -36,14 +38,23 @@ export function useDeployFlow({
    const [reflectedSite, setReflectedSite] = useState(() =>
       hasUnpublishedChanges ? null : savedSite,
    );
-   const unreflected = published && savedSite !== reflectedSite;
+   const isUnreflected = (saved: SiteContent) => published && saved !== reflectedSite;
+   const unreflected = isUnreflected(savedSite);
 
    const start = () => {
+      const action = published ? '반영' : '배포';
+      // 저장하는 중에 되돌리면 아직 이전 저장본과 같아 보인다. 그대로 두면 검사하지 않은 내용이 공개될 수 있다.
+      if (saving) {
+         toast.show('저장 중이에요', {
+            tone: 'info',
+            description: `저장이 끝난 뒤 ${action}해 주세요.`,
+         });
+         return;
+      }
       if (published && !unreflected && !unsaved) {
          toast.show('반영할 수정사항이 없어요', { tone: 'info' });
          return;
       }
-      const action = published ? '반영' : '배포';
       if (siteId === null || unsaved) {
          toast.show('저장되지 않은 변경 사항이 있어요', {
             tone: 'error',
@@ -92,5 +103,5 @@ export function useDeployFlow({
       });
    };
 
-   return { published, unreflected, step, start, close, complete, completeRedeploy };
+   return { published, unreflected, isUnreflected, step, start, close, complete, completeRedeploy };
 }

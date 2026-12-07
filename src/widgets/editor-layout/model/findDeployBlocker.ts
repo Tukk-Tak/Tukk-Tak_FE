@@ -19,6 +19,23 @@ function requiredValues(section: Section): string[] {
    }
 }
 
+// 지금 구조(variant)에서 화면에 나오는 내용. 값은 있어도 보이지 않는 글자는 검사하지 않는다.
+function visibleContent(section: Section): unknown {
+   // 컴팩트 타일은 항목 설명을 보여 주지 않는다.
+   if (section.type === 'list' && section.variant === 'compact') {
+      const { items } = section.content;
+      return {
+         ...section.content,
+         items: items.map((item) => ({ ...item, description: undefined })),
+      };
+   }
+   // 간단한 푸터는 이메일과 사업자 정보를 보여 주지 않는다.
+   if (section.type === 'footer' && section.variant !== 'info') {
+      return { ...section.content, email: undefined, businessInfo: undefined };
+   }
+   return section.content;
+}
+
 // 블록 내용 안의 모든 글자. 선택 항목에 남은 기본 문구도 공개 사이트에 그대로 보이므로 함께 본다.
 function allTexts(value: unknown): string[] {
    if (typeof value === 'string') return [value];
@@ -34,7 +51,7 @@ export function findDeployBlocker(site: SiteContent): Section | null {
       sections.find(
          (section) =>
             requiredValues(section).some((value) => !value.trim()) ||
-            allTexts(section.content).some(isDefaultText),
+            allTexts(visibleContent(section)).some(isDefaultText),
       ) ?? null
    );
 }

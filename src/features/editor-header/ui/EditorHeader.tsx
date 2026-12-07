@@ -24,6 +24,7 @@ interface EditorHeaderProps {
    onSave: () => Promise<boolean>; // 저장에 성공하면 true
    published: boolean; // 이미 배포한 사이트인지
    unreflected: boolean; // 저장했지만 배포 사이트에 반영하지 않은 내용이 있는지
+   hasUnreflectedSave: () => boolean; // 위와 같은 판단을 지금 저장된 내용으로 다시 한다. (저장한 직후에 쓴다)
    onDeploy: () => void; // [배포] / [수정사항 반영]
    // 되돌리기 / 다시하기. 되돌릴 내용이 없으면 버튼이 비활성화된다.
    canUndo: boolean;
@@ -45,6 +46,7 @@ export function EditorHeader({
    onSave,
    published,
    unreflected,
+   hasUnreflectedSave,
    onDeploy,
    canUndo,
    canRedo,
@@ -79,8 +81,8 @@ export function EditorHeader({
       if (!leavingRef.current) return;
       // 실패하면 모달을 닫고 에디터에 남는다. 이유는 토스트로 보여 준다.
       if (!saved) closeLeaveModal();
-      // 방금 저장한 내용은 배포 사이트에 반영되지 않았다.
-      else if (published) setLeaveModal('unpublished');
+      // 되돌려서 공개 내용과 같아졌다면 알릴 것이 없다.
+      else if (hasUnreflectedSave()) setLeaveModal('unpublished');
       else router.push(HOME_PATH);
    };
 
