@@ -3,10 +3,11 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-// 영상과 대표 이미지(첫 장면)는 public/videos에 둔다. 영상을 바꿀 때는 파일 이름의 버전을 올린다.
+// 영상과 대표 이미지는 public/videos에 둔다. 영상을 바꿀 때는 파일 이름의 버전을 올린다.
 // (브라우저가 같은 이름의 예전 영상을 기억하고 있을 수 있어서)
-const HERO_VIDEO = '/videos/hero-v3.mp4';
-const HERO_POSTER = '/videos/hero-v3.jpg';
+// 대표 이미지는 영상의 1초 장면이다. 첫 장면은 빈 화면이라 가게 화면이 다 보이는 장면을 골랐다.
+const HERO_VIDEO = '/videos/hero-v4.mp4';
+const HERO_POSTER = '/videos/hero-v4.jpg';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
