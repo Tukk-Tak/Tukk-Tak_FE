@@ -37,8 +37,11 @@ export function HeroPreviewCard() {
       const observer = new IntersectionObserver(
          ([entry]) => {
             if (!entry) return;
+            // 기준(25%)을 넘나들 때마다 알림이 오지만, isIntersecting은 조금만 보여도 true라 비율을 함께 본다.
+            // 25% 이상 보일 때만 재생하고, 그보다 덜 보이면 멈춘다.
             // 브라우저가 자동 재생을 막으면 대표 이미지가 그대로 보이고, 버튼으로 틀 수 있다.
-            if (entry.isIntersecting) {
+            const visible = entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO;
+            if (visible) {
                if (wantPlayRef.current) video.play().catch(() => {});
             } else if (!video.paused) {
                video.pause();
