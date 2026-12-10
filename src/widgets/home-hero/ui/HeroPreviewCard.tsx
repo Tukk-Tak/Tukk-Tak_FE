@@ -4,28 +4,57 @@ import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 // 영상과 대표 이미지는 public/videos에 둔다. 영상을 바꿀 때는 파일 이름의 버전을 올린다.
-// (브라우저가 같은 이름의 예전 영상을 기억하고 있을 수 있어서)
+// (next.config.ts에서 /videos를 1년 동안 캐시하게 해 두어서, 같은 이름에 덮어쓰면 다녀간 사람은 예전 영상을 본다.)
 // 대표 이미지는 영상의 1초 장면이다. 첫 장면은 빈 화면이라 가게 화면이 다 보이는 장면을 골랐다.
 const HERO_VIDEO = '/videos/hero-v4.mp4';
 const HERO_POSTER = '/videos/hero-v4.jpg';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+// 영상이 이만큼 보이면 화면에 들어온 것으로 본다.
+const VISIBLE_RATIO = 0.25;
+
+// 데이터 절약 모드인지. 지원하지 않는 브라우저(사파리·파이어폭스)에서는 꺼진 것으로 본다.
+function prefersSaveData() {
+   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+   return connection?.saveData === true;
+}
 
 // 서비스 사용 모습을 보여 주는 장식용 영상 카드. 좁은 화면(lg 미만)에서는 글 아래에 꽉 찬 너비로 쌓인다.
+// 영상은 preload="none"이라 재생하기 전에는 받지 않는다. 그동안은 대표 이미지만 보인다.
 export function HeroPreviewCard() {
    const videoRef = useRef<HTMLVideoElement>(null);
    const [playing, setPlaying] = useState(false);
+   // 화면에 보일 때 재생할지. 처음에는 저절로 재생해도 되는지로 정하고, 사용자가 버튼을 누르면 그 선택을 따른다.
+   const wantPlayRef = useRef(false);
 
-   // 움직임 줄이기 설정이 꺼져 있을 때만 저절로 재생한다. (켜져 있으면 대표 이미지를 보여 주고, 버튼으로 틀 수 있다.)
+   // 화면에 보이는 동안만 재생한다. 벗어나면 멈춰서, 안 보는 동안 영상을 받거나 그리지 않게 한다.
+   // 움직임 줄이기 설정이나 데이터 절약 모드가 켜져 있으면 저절로 재생하지 않는다. (대표 이미지만 보이고, 버튼으로 틀 수 있다.)
    useEffect(() => {
-      if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
-      // 브라우저가 자동 재생을 막으면 대표 이미지가 그대로 보이고, 버튼으로 틀 수 있다.
-      videoRef.current?.play().catch(() => {});
+      const video = videoRef.current;
+      if (!video) return;
+      wantPlayRef.current = !window.matchMedia(REDUCED_MOTION_QUERY).matches && !prefersSaveData();
+
+      const observer = new IntersectionObserver(
+         ([entry]) => {
+            if (!entry) return;
+            // 브라우저가 자동 재생을 막으면 대표 이미지가 그대로 보이고, 버튼으로 틀 수 있다.
+            if (entry.isIntersecting) {
+               if (wantPlayRef.current) video.play().catch(() => {});
+            } else if (!video.paused) {
+               video.pause();
+            }
+         },
+         { threshold: VISIBLE_RATIO },
+      );
+      observer.observe(video);
+      return () => observer.disconnect();
    }, []);
 
    const toggle = () => {
       const video = videoRef.current;
       if (!video) return;
+      // 직접 멈춘 영상은 다시 화면에 들어와도 저절로 재생하지 않는다.
+      wantPlayRef.current = video.paused;
       if (video.paused) video.play().catch(() => {});
       else video.pause();
    };
