@@ -27,6 +27,7 @@ import {
    type GallerySection,
 } from '@/entities/block';
 import { useEditorSite } from '@/features/editor-site';
+import { useLatestRequest } from '@/shared/lib/useLatestRequest';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { EditorSection } from '../EditorSection';
 import { toBlockImage, toTranslate } from '../imageFiles';
@@ -238,8 +239,11 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
       );
    };
 
-   // 비어 있는 한 칸에 줄인 사진 한 장을 넣는다.
-   const applySlotFile = (slotIndex: number, prepared: PreparedImage) => {
+   // 비어 있는 칸(slotKey) 하나에 줄인 사진 한 장을 넣는다.
+   // 줄이는 사이에 그 칸이 지워졌거나 다른 사진으로 채워졌으면 넣지 않는다.
+   const applySlotFile = (slotKey: string, prepared: PreparedImage) => {
+      const slotIndex = ids.indexOf(slotKey);
+      if (slotIndex === -1 || images[slotIndex]?.url) return;
       setError(prepared.error);
       const { file } = prepared;
       if (!file) return;
@@ -251,22 +255,31 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
    useEffect(() => {
       latestRef.current = { applyAddedFiles, applySlotFile };
    });
+   // 이 편집 화면이 사라지면 줄이던 결과는 버린다. 사라질 때의 사진 목록으로 최신 목록을 덮어쓰지 않게 하려는 것이다.
+   // 같은 칸에 사진을 연달아 고르면 마지막에 고른 사진만 넣는다.
+   const { begin } = useLatestRequest();
 
    // 여러 장을 고르면 한 장씩 줄인다. (큰 사진 여러 장을 한꺼번에 메모리에 올리지 않게)
    // 한도보다 많이 골랐으면 한도만큼만 줄인다.
    const addFiles = async (files: File[]) => {
+      // 여러 번 나눠 고른 사진은 모두 붙이므로 key 없이 화면이 남아 있는지만 본다.
+      const isCurrent = begin();
       const picked = files.slice(0, limit);
       const prepared: PreparedImage[] = [];
       for (const file of picked) prepared.push(await prepareImageFile(file));
+      if (!isCurrent()) return;
       latestRef.current.applyAddedFiles(prepared, files.length > picked.length);
    };
 
    const fillSlot = async (file: File | undefined) => {
       if (!file) return;
-      // 어느 칸을 눌렀는지는 고를 때 정해진다. 줄이는 사이에 다른 칸을 누르면 바뀌므로 미리 기억한다.
-      const slotIndex = slotIndexRef.current;
+      // 어느 칸을 눌렀는지는 고를 때 정해진다. 칸의 순서는 줄이는 사이에 바뀔 수 있어서 칸의 id로 기억한다.
+      const slotKey = ids[slotIndexRef.current];
+      if (!slotKey) return;
+      const isLatest = begin(slotKey);
       const prepared = await prepareImageFile(file);
-      latestRef.current.applySlotFile(slotIndex, prepared);
+      if (!isLatest()) return;
+      latestRef.current.applySlotFile(slotKey, prepared);
    };
 
    const accept = BLOCK_IMAGE_TYPES.join(',');

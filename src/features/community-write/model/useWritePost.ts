@@ -32,7 +32,9 @@ export function useWritePost() {
       !photo.preparing &&
       !submitting;
    // 쓰던 내용이 있는지. 취소나 페이지 이탈 때 확인하는 데 쓴다.
-   const dirty = title !== '' || content !== '' || tags.length > 0 || photoFile !== null;
+   // 사진은 고른 뒤 줄이는 동안 아직 파일이 없지만, 사용자는 이미 고른 것이므로 쓰던 내용으로 본다.
+   const dirty =
+      title !== '' || content !== '' || tags.length > 0 || photoFile !== null || photo.preparing;
 
    // 새로고침이나 탭 닫기로 쓰던 글이 사라지지 않게 브라우저의 확인 창을 띄운다.
    // (헤더의 링크 등 앱 안의 이동은 막지 않는다.)

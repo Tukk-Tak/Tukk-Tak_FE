@@ -28,11 +28,15 @@ import {
 } from '@/entities/block';
 import { useEditorSite } from '@/features/editor-site';
 import { createId } from '@/shared/lib/createId';
+import { useLatestRequest } from '@/shared/lib/useLatestRequest';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { EditorSection } from '../EditorSection';
 import { TextField } from '../fields';
 import { toBlockImage, toTranslate } from '../imageFiles';
 import { StructureSection } from '../StructureSection';
+
+// 항목 사진 고르기 요청을 구분하는 key. 항목마다 사진이 한 장뿐이라 하나만 쓴다.
+const PICK_KEY = 'pick';
 
 interface ItemCardProps {
    item: ListItem;
@@ -56,7 +60,9 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
       isDragging,
    } = useSortable({ id: item.id });
    const fileRef = useRef<HTMLInputElement>(null);
-   const pickRequestRef = useRef(0);
+   // 사진을 줄이는 사이에 다른 사진을 또 고르거나, 사진을 지우거나, 이 카드가 화면에서 사라지면 그 결과는 버린다.
+   // (사라질 때의 항목 목록으로 최신 목록을 덮어쓰지 않게 한다.)
+   const { begin, cancel } = useLatestRequest();
    const hasImage = Boolean(item.image?.url);
    const number = index + 1;
 
@@ -88,10 +94,9 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
                      const file = event.target.files?.[0];
                      event.target.value = '';
                      if (!file) return;
-                     // 사진을 줄이는 사이에 다른 사진을 또 고르면 마지막에 고른 사진만 쓴다.
-                     const request = ++pickRequestRef.current;
+                     const isLatest = begin(PICK_KEY);
                      const prepared = await prepareImageFile(file);
-                     if (request !== pickRequestRef.current) return;
+                     if (!isLatest()) return;
                      onError(prepared.error);
                      if (!prepared.file) return;
                      onChange(item.id, { image: toBlockImage(prepared.file, item.image?.scale) });
@@ -113,7 +118,11 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
                {hasImage && (
                   <button
                      type="button"
-                     onClick={() => onChange(item.id, { image: undefined })}
+                     onClick={() => {
+                        // 교체하려고 고른 사진을 줄이는 중이었다면 그 결과가 지운 자리에 다시 들어가지 않게 한다.
+                        cancel(PICK_KEY);
+                        onChange(item.id, { image: undefined });
+                     }}
                      className="mt-1 w-full cursor-pointer text-center text-[11px] text-[#A6A09B] hover:text-black/70"
                   >
                      사진 삭제
