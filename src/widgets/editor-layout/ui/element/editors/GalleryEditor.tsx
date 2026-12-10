@@ -143,6 +143,7 @@ function SinglePhotoSection({ id, images, onChange }: SinglePhotoSectionProps) {
                   보여요.
                </p>
                <ul className="mt-2 grid grid-cols-6 gap-1.5 opacity-50" inert>
+                  {/* 읽기 전용 목록이라 순서를 key로 쓴다. (같은 사진이 두 번 있을 수 있어 주소는 key로 쓸 수 없다.) */}
                   {kept.map((image, index) => (
                      <li
                         key={index}
