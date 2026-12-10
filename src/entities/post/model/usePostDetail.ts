@@ -54,16 +54,17 @@ export function usePostDetail(postId: string, viewer: string | null) {
    });
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
       // apiFetch가 요청을 보내는 순간 읽는 것과 같은 토큰으로 판단한다.
       sentWithTokenRef.current = getAccessToken() !== null;
-      getPost(postId)
+      getPost(postId, controller.signal)
          .then((post) => {
-            if (!ignore) setSettled({ key, outcome: { post } });
+            if (!controller.signal.aborted) setSettled({ key, outcome: { post } });
          })
          .catch((error: unknown) => {
-            if (ignore) return;
+            if (controller.signal.aborted) return;
             const apiError = toApiError(error);
             // 없거나 삭제된 글은 서버가 404로 알려 준다. (에러 코드는 정해진 값이 없어서 상태로 구분한다.)
             const notFound = error instanceof ApiError && error.status === 404;
@@ -74,7 +75,7 @@ export function usePostDetail(postId: string, viewer: string | null) {
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
       // 입력이 같은지는 직렬화한 key로 판단한다.
       // eslint-disable-next-line react-hooks/exhaustive-deps

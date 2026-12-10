@@ -5,9 +5,15 @@ import { isDateText, isPositiveInteger } from './guards';
 
 // 결제 미리보기 GET /payments/quote?planName=BASIC&months=2
 // 금액과 이용 기간은 서버가 정한다. (같거나 높은 플랜의 이용권이 남아 있으면 그 뒤에 이어지고, 업그레이드는 오늘부터다.)
-export async function getQuote(planName: PaidPlanName, months: number): Promise<PaymentQuote> {
+export async function getQuote(
+   planName: PaidPlanName,
+   months: number,
+   signal?: AbortSignal,
+): Promise<PaymentQuote> {
    const query = new URLSearchParams({ planName, months: String(months) });
-   const data = await apiFetch<Partial<PaymentQuote> | null>(`/payments/quote?${query}`);
+   const data = await apiFetch<Partial<PaymentQuote> | null>(`/payments/quote?${query}`, {
+      signal,
+   });
 
    const { monthlyPrice, amount, startDate, endDate } = data ?? {};
    if (
