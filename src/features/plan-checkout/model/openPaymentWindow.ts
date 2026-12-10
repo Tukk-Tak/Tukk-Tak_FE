@@ -1,4 +1,3 @@
-import { ANONYMOUS, loadTossPayments } from '@tosspayments/tosspayments-sdk';
 import { ApiError } from '@/shared/lib/apiClient';
 import type { PreparedPayment } from '../types';
 import { PAYMENT_PATH } from './paymentPaths';
@@ -33,6 +32,8 @@ export async function openPaymentWindow(payment: PreparedPayment): Promise<void>
       throw new ApiError('TOSS_KEY_MISSING', '지금은 토스로 결제할 수 없어요');
    }
 
+   // 토스 SDK는 결제 버튼을 눌렀을 때 받는다. (요금제·결제 화면을 처음 열 때 받는 코드에서 빼 둔다.)
+   const { ANONYMOUS, loadTossPayments } = await import('@tosspayments/tosspayments-sdk');
    const toss = await loadTossPayments(TOSS_CLIENT_KEY);
    await toss.payment({ customerKey: ANONYMOUS }).requestPayment({
       method: 'CARD',

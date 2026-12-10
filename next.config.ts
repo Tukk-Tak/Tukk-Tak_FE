@@ -17,6 +17,14 @@ export default withSentryConfig(nextConfig, {
    release: { name: process.env.SENTRY_RELEASE },
    silent: !process.env.CI,
    telemetry: false,
+   // 쓰지 않는 기능의 코드를 빌드에서 빼서, 모든 화면이 처음에 받는 코드를 줄인다.
+   // - 디버그 문구: 배포에서는 debug 옵션을 쓰지 않는다.
+   // - 성능 측정: tracesSampleRate가 0이라 쓰지 않는다. 성능 측정을 켜려면 이 줄부터 지워야 한다.
+   // (화면 녹화(replay)는 넣지 않아서 따로 뺄 것이 없다.)
+   bundleSizeOptimizations: {
+      excludeDebugStatements: true,
+      excludeTracing: true,
+   },
    errorHandler: (error) => {
       console.warn('[sentry] 소스맵 업로드에 실패했어요. 빌드는 계속해요.', error.message);
    },
