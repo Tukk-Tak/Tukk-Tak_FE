@@ -17,11 +17,12 @@ import {
    useSortable,
 } from '@dnd-kit/sortable';
 import { GripVertical, Plus, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
    BLOCK_IMAGE_TYPES,
    BLOCK_LIMITS,
-   getImageFileError,
+   prepareImageFile,
+   type PreparedImage,
    type BlockImage,
    type GallerySection,
 } from '@/entities/block';
@@ -211,16 +212,17 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
       setImagesWithKeys(arrayMove(images, from, to), arrayMove(ids, from, to));
    };
 
-   // 여러 장을 올린다. 비어 있는 칸부터 채우고, 남는 것은 한도(12장)까지 뒤에 붙인다.
-   const addFiles = (files: File[]) => {
-      const valid = files.filter((file) => !getImageFileError(file));
+   // 줄인 사진들을 붙인다. 비어 있는 칸부터 채우고, 남는 것은 한도(12장)까지 뒤에 붙인다.
+   // skipped: 한도보다 많이 골라서 줄이지 않고 건너뛴 사진이 있는지
+   const applyAddedFiles = (prepared: PreparedImage[], skipped: boolean) => {
+      const valid = prepared.flatMap((result) => (result.file ? [result.file] : []));
       // 올릴 수 없는 파일이 있으면 첫 번째 파일의 이유를 알려 준다.
-      const fileError = files.map(getImageFileError).find(Boolean);
+      const fileError = prepared.find((result) => result.error)?.error;
       const empty = images.filter((image) => !image.url).length;
       const accepted = valid.slice(0, empty + (limit - images.length));
 
       if (fileError) setError(fileError);
-      else if (valid.length > accepted.length)
+      else if (skipped || valid.length > accepted.length)
          setError(`사진은 최대 ${limit}장까지 올릴 수 있어요.`);
       else setError(null);
       if (accepted.length === 0) return;
@@ -236,15 +238,35 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
       );
    };
 
-   // 비어 있는 한 칸에 사진 한 장을 넣는다.
-   const fillSlot = (file: File | undefined) => {
+   // 비어 있는 한 칸에 줄인 사진 한 장을 넣는다.
+   const applySlotFile = (slotIndex: number, prepared: PreparedImage) => {
+      setError(prepared.error);
+      const { file } = prepared;
       if (!file) return;
-      const fileError = getImageFileError(file);
-      setError(fileError);
-      if (fileError) return;
-      setImages(
-         images.map((image, i) => (i === slotIndexRef.current ? toBlockImage(file) : image)),
-      );
+      setImages(images.map((image, i) => (i === slotIndex ? toBlockImage(file) : image)));
+   };
+
+   // 사진을 줄이는 동안 다른 사진을 지우거나 옮길 수 있다. 줄이기가 끝난 뒤에는 그때의 사진 목록에 반영한다.
+   const latestRef = useRef({ applyAddedFiles, applySlotFile });
+   useEffect(() => {
+      latestRef.current = { applyAddedFiles, applySlotFile };
+   });
+
+   // 여러 장을 고르면 한 장씩 줄인다. (큰 사진 여러 장을 한꺼번에 메모리에 올리지 않게)
+   // 한도보다 많이 골랐으면 한도만큼만 줄인다.
+   const addFiles = async (files: File[]) => {
+      const picked = files.slice(0, limit);
+      const prepared: PreparedImage[] = [];
+      for (const file of picked) prepared.push(await prepareImageFile(file));
+      latestRef.current.applyAddedFiles(prepared, files.length > picked.length);
+   };
+
+   const fillSlot = async (file: File | undefined) => {
+      if (!file) return;
+      // 어느 칸을 눌렀는지는 고를 때 정해진다. 줄이는 사이에 다른 칸을 누르면 바뀌므로 미리 기억한다.
+      const slotIndex = slotIndexRef.current;
+      const prepared = await prepareImageFile(file);
+      latestRef.current.applySlotFile(slotIndex, prepared);
    };
 
    const accept = BLOCK_IMAGE_TYPES.join(',');
@@ -263,7 +285,7 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
                   multiple
                   className="hidden"
                   onChange={(event) => {
-                     addFiles([...(event.target.files ?? [])]);
+                     void addFiles([...(event.target.files ?? [])]);
                      event.target.value = '';
                   }}
                />
@@ -273,7 +295,7 @@ export function GalleryEditor({ section }: { section: GallerySection }) {
                   accept={accept}
                   className="hidden"
                   onChange={(event) => {
-                     fillSlot(event.target.files?.[0]);
+                     void fillSlot(event.target.files?.[0]);
                      event.target.value = '';
                   }}
                />

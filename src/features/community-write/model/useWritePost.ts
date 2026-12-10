@@ -24,9 +24,13 @@ export function useWritePost() {
 
    const submitting = pending || completed;
    const photoFile = photo.file;
-   // 사진을 고르지 않았거나 올릴 수 없는 사진이면 등록할 수 없다.
+   // 사진을 고르지 않았거나 올릴 수 없는 사진이면 등록할 수 없다. 새로 고른 사진을 줄이는 중에도 기다린다.
    const canSubmit =
-      title.trim().length > 0 && content.trim().length > 0 && photoFile !== null && !submitting;
+      title.trim().length > 0 &&
+      content.trim().length > 0 &&
+      photoFile !== null &&
+      !photo.preparing &&
+      !submitting;
    // 쓰던 내용이 있는지. 취소나 페이지 이탈 때 확인하는 데 쓴다.
    const dirty = title !== '' || content !== '' || tags.length > 0 || photoFile !== null;
 

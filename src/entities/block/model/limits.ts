@@ -38,3 +38,6 @@ export const IMAGE_SCALE = { min: 1, max: 2, step: 0.05 } as const;
 // 올릴 수 있는 사진 형식과 크기. 서버의 사진 업로드 API와 같은 기준이다. (형식은 AI 초안의 참고 이미지와 같다.)
 export const BLOCK_IMAGE_TYPES = ['image/png', 'image/jpeg'] as const;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+// 고를 수 있는 원본 사진의 크기. 고르면 줄여서 쓰므로 서버 기준(IMAGE_MAX_BYTES)보다 큰 휴대폰 사진도 받는다.
+// 너무 큰 파일은 줄이는 동안 메모리를 많이 써서 막아 둔다.
+export const IMAGE_ORIGINAL_MAX_BYTES = 20 * 1024 * 1024;

@@ -17,10 +17,10 @@ import {
    verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { GripVertical, ImageIcon, Plus, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
    BLOCK_IMAGE_TYPES,
-   getImageFileError,
+   prepareImageFile,
    BLOCK_LIMITS,
    createListItem,
    type ListItem,
@@ -56,6 +56,7 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
       isDragging,
    } = useSortable({ id: item.id });
    const fileRef = useRef<HTMLInputElement>(null);
+   const pickRequestRef = useRef(0);
    const hasImage = Boolean(item.image?.url);
    const number = index + 1;
 
@@ -83,14 +84,17 @@ function ItemCard({ item, index, usesImage, onChange, onRemove, onError }: ItemC
                   type="file"
                   accept={BLOCK_IMAGE_TYPES.join(',')}
                   className="hidden"
-                  onChange={(event) => {
+                  onChange={async (event) => {
                      const file = event.target.files?.[0];
                      event.target.value = '';
                      if (!file) return;
-                     const fileError = getImageFileError(file);
-                     onError(fileError);
-                     if (fileError) return;
-                     onChange(item.id, { image: toBlockImage(file, item.image?.scale) });
+                     // 사진을 줄이는 사이에 다른 사진을 또 고르면 마지막에 고른 사진만 쓴다.
+                     const request = ++pickRequestRef.current;
+                     const prepared = await prepareImageFile(file);
+                     if (request !== pickRequestRef.current) return;
+                     onError(prepared.error);
+                     if (!prepared.file) return;
+                     onChange(item.id, { image: toBlockImage(prepared.file, item.image?.scale) });
                   }}
                />
                <button
@@ -181,8 +185,22 @@ export function ListEditor({ section }: { section: ListSection }) {
 
    const setItems = (next: ListItem[]) => updateContent(section.id, { items: next });
 
-   const patchItem = (id: string, patch: Partial<ListItem>) =>
+   const patchItem = (id: string, patch: Partial<ListItem>) => {
+      // 사진을 줄이는 사이에 그 항목을 지웠으면 바꿀 것이 없다.
+      if (!items.some((item) => item.id === id)) return;
       setItems(items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+   };
+
+   // 항목 사진은 줄이는 데 시간이 걸려서, 끝났을 때는 그사이 바뀐 항목 목록에 반영해야 한다.
+   // 그래서 항목 카드에는 언제 불러도 지금의 목록을 쓰는 함수를 넘긴다.
+   const patchItemRef = useRef(patchItem);
+   useEffect(() => {
+      patchItemRef.current = patchItem;
+   });
+   const patchLatestItem = useCallback(
+      (id: string, patch: Partial<ListItem>) => patchItemRef.current(id, patch),
+      [],
+   );
 
    const handleDragEnd = ({ active, over }: DragEndEvent) => {
       if (!over || active.id === over.id) return;
@@ -231,7 +249,7 @@ export function ListEditor({ section }: { section: ListSection }) {
                               item={item}
                               index={index}
                               usesImage={usesImage}
-                              onChange={patchItem}
+                              onChange={patchLatestItem}
                               onRemove={(id) => setItems(items.filter((entry) => entry.id !== id))}
                               onError={setError}
                            />

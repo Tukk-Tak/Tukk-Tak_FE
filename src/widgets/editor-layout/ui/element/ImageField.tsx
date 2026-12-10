@@ -1,8 +1,8 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
-import { BLOCK_IMAGE_TYPES, getImageFileError, type BlockImage } from '@/entities/block';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { BLOCK_IMAGE_TYPES, prepareImageFile, type BlockImage } from '@/entities/block';
 import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { toBlockImage } from './imageFiles';
@@ -24,23 +24,34 @@ export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: Im
    const inputRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
    const [error, setError] = useState<string | null>(null);
+   const pickRequestRef = useRef(0);
+   // 사진을 줄이는 데 시간이 걸려서, 끝났을 때는 그사이 바뀐 값(사진 크기, 갤러리의 다른 사진 등)을 쓰는 최신 함수로 반영한다.
+   const latestRef = useRef({ onChange, scale: image?.scale });
+   useEffect(() => {
+      latestRef.current = { onChange, scale: image?.scale };
+   });
 
    const hasImage = Boolean(image?.url);
    const scale = image?.scale ?? 1;
    const unused = Boolean(unusedNotice);
 
-   const pick = (file: File | undefined) => {
+   const pick = async (file: File | undefined) => {
       if (!file) return;
-      const fileError = getImageFileError(file);
-      setError(fileError);
+      // 사진을 줄이는 사이에 다른 사진을 또 고르면 마지막에 고른 사진만 쓴다.
+      const request = ++pickRequestRef.current;
+      const prepared = await prepareImageFile(file);
+      if (request !== pickRequestRef.current) return;
+      setError(prepared.error);
+      if (!prepared.file) return;
       // 바꿀 때 사진 크기는 그대로 이어 간다.
-      if (!fileError) onChange(toBlockImage(file, image?.scale));
+      const latest = latestRef.current;
+      latest.onChange(toBlockImage(prepared.file, latest.scale));
    };
 
    const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
       event.preventDefault();
       setDragging(false);
-      pick(event.dataTransfer.files[0]);
+      void pick(event.dataTransfer.files[0]);
    };
 
    return (
@@ -60,7 +71,7 @@ export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: Im
                accept={BLOCK_IMAGE_TYPES.join(',')}
                className="hidden"
                onChange={(event) => {
-                  pick(event.target.files?.[0]);
+                  void pick(event.target.files?.[0]);
                   // 같은 파일을 지웠다가 다시 고를 수 있도록 선택값을 비운다.
                   event.target.value = '';
                }}
