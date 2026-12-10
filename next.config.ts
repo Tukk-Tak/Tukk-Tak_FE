@@ -3,6 +3,18 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
    output: 'standalone',
+   async headers() {
+      return [
+         {
+            // public/videos의 영상·대표 이미지는 브라우저가 1년 동안 서버에 다시 묻지 않고 그대로 쓰게 한다.
+            // (기본값은 max-age=0이라 방문할 때마다 바뀌었는지 서버에 확인한다.)
+            // 그래서 내용을 바꿀 때는 같은 이름에 덮어쓰지 말고 새 이름(hero-v5.mp4 등)으로 올려야 한다.
+            // 같은 이름에 덮어쓰면 이미 받아 간 사람은 1년 동안 예전 파일을 본다.
+            source: '/videos/:path*',
+            headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+         },
+      ];
+   },
 };
 
 // 배포 빌드에서 소스맵을 Sentry에 올려, 오류의 위치가 압축된 코드가 아니라 원래 파일·줄 번호로 보이게 한다.
