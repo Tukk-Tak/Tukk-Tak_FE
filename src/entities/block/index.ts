@@ -1,5 +1,6 @@
 export { BlockRenderer } from './ui/BlockRenderer';
 export { BlockThumbnail } from './ui/BlockThumbnail';
+export { SiteDisplayWidthContext } from './model/imageSizes';
 export type * from './types';
 export { BLOCK_TYPE_DESCRIPTION, BLOCK_TYPE_LABEL, getVariantLabel } from './model/labels';
 export { createListItem, createSection } from './model/defaults';

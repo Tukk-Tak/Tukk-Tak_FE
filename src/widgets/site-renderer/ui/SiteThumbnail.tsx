@@ -2,6 +2,7 @@
 
 import { ImageOff } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { SiteDisplayWidthContext } from '@/entities/block';
 import { themeToCssVars, type SiteContent } from '@/entities/site';
 import { useInView } from '../model/useInView';
 import { SiteRenderer } from './SiteRenderer';
@@ -35,6 +36,7 @@ export function SiteThumbnail({ content }: { content: SiteContent | null }) {
 function ScaledSite({ content }: { content: SiteContent }) {
    const { ref, inView } = useInView<HTMLDivElement>();
    const [width, setWidth] = useState(0);
+   const siteWidth = useMemo(() => ({ layout: RENDER_WIDTH, display: width }), [width]);
    const preview = useMemo(
       () => ({ ...content, rows: content.rows.slice(0, THUMBNAIL_ROWS) }),
       [content],
@@ -62,7 +64,10 @@ function ScaledSite({ content }: { content: SiteContent }) {
                className="absolute top-0 left-0 origin-top-left"
                style={{ width: RENDER_WIDTH, transform: `scale(${width / RENDER_WIDTH})` }}
             >
-               <SiteRenderer site={preview} />
+               {/* 줄여서 보여 주므로 실제 보이는 폭을 알려 줘서, 블록 사진을 그 크기에 맞게 작게 받는다. */}
+               <SiteDisplayWidthContext value={siteWidth}>
+                  <SiteRenderer site={preview} />
+               </SiteDisplayWidthContext>
             </div>
          )}
       </div>

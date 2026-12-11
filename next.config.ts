@@ -1,8 +1,22 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import { IMAGE_CDN_HOST, IMAGE_CDN_PATHS } from './src/shared/config/remoteImages';
 
 const nextConfig: NextConfig = {
    output: 'standalone',
+   images: {
+      // 사용자가 올린 사진(CloudFront)만 next/image로 줄여 받는다. 경로까지 좁혀 다른 파일이 변환에 쓰이지 않게 한다.
+      remotePatterns: IMAGE_CDN_PATHS.map((path) => ({
+         protocol: 'https' as const,
+         hostname: IMAGE_CDN_HOST,
+         pathname: `${path}**`,
+      })),
+      // 줄인 사진을 서버에 보관하는 기간(초). 같은 주소를 덮어쓰지 않아 오래 둬도 되지만,
+      // 사이트·글을 완전히 지운 뒤에도 이 기간 동안 사본이 남으므로 7일로 둔다. (배포하면 어차피 비워진다)
+      minimumCacheTTL: 60 * 60 * 24 * 7,
+      // 사이트 최대 폭이 1440px이라 그보다 큰 크기(기본값 2048·3840)는 만들지 않는다.
+      deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+   },
    async headers() {
       return [
          {

@@ -23,6 +23,7 @@ export function PostRow({ post, highlight, onTagClick, actions }: PostRowProps) 
             id={post.id}
             thumbnailUrl={post.thumbnailUrl}
             className="size-16 rounded-lg sm:size-20"
+            sizes="80px"
          />
 
          <div className="flex min-w-0 flex-col gap-1">

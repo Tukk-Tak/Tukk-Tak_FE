@@ -1,5 +1,7 @@
 'use client';
 
+import { RemoteImage } from '@/shared/ui/RemoteImage';
+import { useBlockImageSizes } from '../../model/imageSizes';
 import { useImageLoad } from '../../model/useImageLoad';
 import type { HeroContent } from '../../types';
 import { ImagePlaceholder } from '../ImagePlaceholder';
@@ -13,6 +15,7 @@ import { HeroText } from './HeroText';
 export function FullImageHero({ content }: { content: HeroContent }) {
    const { title, subtitle, image, badges } = content;
    const { failed, imgRef, onError } = useImageLoad(image?.url ?? '');
+   const sizes = useBlockImageSizes();
    const scale =
       image?.scale !== undefined && Number.isFinite(image.scale) && image.scale > 0
          ? image.scale
@@ -26,14 +29,13 @@ export function FullImageHero({ content }: { content: HeroContent }) {
             </div>
          ) : (
             <>
-               {/* 사용자가 올린 이미지의 호스트를 미리 알 수 없어 next/image 대신 img를 쓴다. */}
-               {/* eslint-disable-next-line @next/next/no-img-element */}
-               <img
+               <RemoteImage
                   ref={imgRef}
-                  src={image?.url}
+                  src={image?.url ?? ''}
                   alt=""
+                  sizes={sizes}
                   onError={onError}
-                  className="absolute inset-0 size-full object-cover"
+                  className="object-cover"
                   style={{ transform: `scale(${scale})` }}
                />
                <div aria-hidden className="absolute inset-0 bg-black/40" />
