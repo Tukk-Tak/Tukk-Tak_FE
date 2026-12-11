@@ -31,7 +31,7 @@ export function UsageBarChart({ bars, mode }: { bars: UsageBar[]; mode: UsageMod
    const [pointerKey, setPointerKey] = useState<string | null>(null);
    const [focusKey, setFocusKey] = useState<string | null>(null);
    const activeKey = pointerKey ?? focusKey;
-   const maxValue = Math.max(...bars.map((bar) => bar.count));
+   const maxValue = Math.max(0, ...bars.map((bar) => bar.count));
    const empty = maxValue === 0;
    const { top, ticks } = getChartScale(maxValue);
    const monthly = mode === 'monthly';
