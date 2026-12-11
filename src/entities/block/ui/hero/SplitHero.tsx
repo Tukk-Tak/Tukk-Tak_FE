@@ -14,6 +14,7 @@ export function SplitHero({ content }: { content: HeroContent }) {
                image={image}
                alt=""
                widthFraction={0.5}
+               stacksWhenNarrow
                className="aspect-3/2 w-full @2xl:order-2"
             />
          )}

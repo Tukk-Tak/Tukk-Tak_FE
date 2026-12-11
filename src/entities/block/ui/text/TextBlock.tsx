@@ -30,6 +30,7 @@ export function TextBlock({ section }: { section: TextSection }) {
                image={image}
                alt={title ?? ''}
                widthFraction={0.5}
+               stacksWhenNarrow
                className="aspect-[3/2] w-full"
             />
             {text}

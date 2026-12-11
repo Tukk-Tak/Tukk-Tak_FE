@@ -16,7 +16,8 @@ export function RowList({ items }: { items: ListItem[] }) {
                >
                   {item.image && (
                      <BlockImageFrame
-                        widthFraction={0.5}
+                        // 칸 크기가 64px로 고정이라 그 크기의 사진만 받는다.
+                        sizes="64px"
                         image={item.image}
                         alt={item.name}
                         className="size-16 shrink-0"
