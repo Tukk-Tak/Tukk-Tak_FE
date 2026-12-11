@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SiteDisplayWidthContext } from '@/entities/block';
 
 const TRANSITION_MS = 320;
 
@@ -66,6 +67,10 @@ export function ScaledFrame({ width, children }: { width: number; children: Reac
 
    // 사용 가능한 너비보다 작게 그릴 때는 확대하지 않는다.
    const scale = availableWidth > 0 ? Math.min(1, availableWidth / renderWidth) : 1;
+   // 사이트가 실제로 보이는 폭. 블록 사진을 이 크기에 맞게 받는다.
+   // 기기 전환 애니메이션 중에 매 프레임 바뀌지 않도록 목표 폭으로 계산하고, 창 크기 조절에 덜 흔들리게 100px 단위로 올린다.
+   const displayWidth =
+      availableWidth > 0 ? Math.ceil(Math.min(width, availableWidth) / 100) * 100 : null;
 
    return (
       <div
@@ -87,7 +92,7 @@ export function ScaledFrame({ width, children }: { width: number; children: Reac
                   transformOrigin: 'top left',
                }}
             >
-               {children}
+               <SiteDisplayWidthContext value={displayWidth}>{children}</SiteDisplayWidthContext>
             </div>
          </div>
       </div>

@@ -26,7 +26,12 @@ export function TextBlock({ section }: { section: TextSection }) {
    if (section.variant === 'withImage' && image) {
       return (
          <div className="grid items-center gap-8 @2xl:grid-cols-2">
-            <BlockImageFrame image={image} alt={title ?? ''} className="aspect-[3/2] w-full" />
+            <BlockImageFrame
+               image={image}
+               alt={title ?? ''}
+               widthFraction={0.5}
+               className="aspect-[3/2] w-full"
+            />
             {text}
          </div>
       );

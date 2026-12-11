@@ -17,6 +17,7 @@ export function GalleryTiles({ images }: { images: BlockImage[] }) {
                key={index}
                image={image}
                alt=""
+               widthFraction={0.5}
                className="aspect-square w-[calc((100%-0.5rem)/2)] @2xl:w-[calc((100%-1.5rem)/4)]"
             />
          ))}

@@ -16,6 +16,7 @@ export function RowList({ items }: { items: ListItem[] }) {
                >
                   {item.image && (
                      <BlockImageFrame
+                        widthFraction={0.5}
                         image={item.image}
                         alt={item.name}
                         className="size-16 shrink-0"
