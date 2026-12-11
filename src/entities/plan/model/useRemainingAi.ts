@@ -9,19 +9,21 @@ export function useRemainingAi(enabled = true): number | null {
 
    useEffect(() => {
       if (!enabled) return;
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
-      getSubscription()
+      getSubscription(controller.signal)
          .then(({ limits, usage }) => {
-            if (!ignore) setRemaining(Math.max(0, limits.aiUsageLimit - usage.aiUsed));
+            if (!controller.signal.aborted)
+               setRemaining(Math.max(0, limits.aiUsageLimit - usage.aiUsed));
          })
          .catch(() => {
             // 횟수는 안내일 뿐이라 실패해도 화면을 막지 않는다.
-            if (!ignore) setRemaining(null);
+            if (!controller.signal.aborted) setRemaining(null);
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
    }, [enabled]);
 

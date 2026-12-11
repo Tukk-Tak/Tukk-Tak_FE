@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { memo, useRef, type KeyboardEvent } from 'react';
 import { ElementTab } from './ElementTab';
 import { ThemeTab } from './theme/ThemeTab';
 import { StructureTab } from './structure/StructureTab';
@@ -20,7 +20,8 @@ interface EditorPanelProps {
 // 오른쪽 패널의 틀. 탭 본문은 각 탭 컴포넌트가 채운다.
 // 키보드: 선택된 탭에만 Tab으로 멈추고, ← → 로 탭을 옮기며 Home/End 로 처음과 끝 탭으로 간다.
 // 패널 세 개를 모두 두고 선택되지 않은 것만 숨겨서, 모든 탭의 aria-controls 가 실제 패널을 가리키게 한다.
-export function EditorPanel({ tab, onTabChange }: EditorPanelProps) {
+// memo: 에디터 틀이 기기·모드 전환으로 다시 그려져도, 탭이 그대로면 패널은 다시 그리지 않는다.
+export const EditorPanel = memo(function EditorPanel({ tab, onTabChange }: EditorPanelProps) {
    const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
    const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -84,4 +85,4 @@ export function EditorPanel({ tab, onTabChange }: EditorPanelProps) {
          ))}
       </aside>
    );
-}
+});

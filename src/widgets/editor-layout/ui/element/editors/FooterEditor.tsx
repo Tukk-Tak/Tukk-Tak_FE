@@ -55,6 +55,7 @@ function SocialLinksField({
                const invalid = link.url.trim() !== '' && !isHttpUrl(link.url);
                const footerName = invalid ? null : getSocialLabel(link);
                return (
+                  // 링크에 고정 id가 없어 순서를 key로 쓴다. 입력값은 모두 바깥에서 관리해서 중간을 지워도 내용이 섞이지 않는다.
                   <div key={index}>
                      <div className="flex items-center gap-2">
                         <Input

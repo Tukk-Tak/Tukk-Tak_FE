@@ -24,11 +24,17 @@ export function useWritePost() {
 
    const submitting = pending || completed;
    const photoFile = photo.file;
-   // 사진을 고르지 않았거나 올릴 수 없는 사진이면 등록할 수 없다.
+   // 사진을 고르지 않았거나 올릴 수 없는 사진이면 등록할 수 없다. 새로 고른 사진을 줄이는 중에도 기다린다.
    const canSubmit =
-      title.trim().length > 0 && content.trim().length > 0 && photoFile !== null && !submitting;
+      title.trim().length > 0 &&
+      content.trim().length > 0 &&
+      photoFile !== null &&
+      !photo.preparing &&
+      !submitting;
    // 쓰던 내용이 있는지. 취소나 페이지 이탈 때 확인하는 데 쓴다.
-   const dirty = title !== '' || content !== '' || tags.length > 0 || photoFile !== null;
+   // 사진은 고른 뒤 줄이는 동안 아직 파일이 없지만, 사용자는 이미 고른 것이므로 쓰던 내용으로 본다.
+   const dirty =
+      title !== '' || content !== '' || tags.length > 0 || photoFile !== null || photo.preparing;
 
    // 새로고침이나 탭 닫기로 쓰던 글이 사라지지 않게 브라우저의 확인 창을 띄운다.
    // (헤더의 링크 등 앱 안의 이동은 막지 않는다.)

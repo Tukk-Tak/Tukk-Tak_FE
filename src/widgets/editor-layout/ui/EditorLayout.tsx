@@ -2,16 +2,13 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { getSiteTitle, type SiteStatus } from '@/entities/site';
-import { useSession } from '@/entities/user/model/useSession';
-import { EditorHeader, type EditorMode } from '@/features/editor-header';
-import { useSaveSite } from '@/features/editor-save';
+import type { EditorMode } from '@/features/editor-header';
 import { EditorSelectionProvider } from '@/features/editor-selection';
-import { useEditorSite, useEditorSiteStore } from '@/features/editor-site';
-import { DeployCompleteModal, DeployModal, RedeployModal } from '@/features/site-deploy';
-import { useDeployFlow } from '../model/useDeployFlow';
+import { useEditorSite } from '@/features/editor-site';
 import type { DeviceKind, PanelTab } from '../types';
 import { EditorCanvas } from './EditorCanvas';
 import { EditorPanel } from './EditorPanel';
+import { EditorTopBar } from './EditorTopBar';
 
 interface EditorLayoutProps {
    siteId: number | null; // 아직 저장한 적이 없으면 null
@@ -23,6 +20,8 @@ interface EditorLayoutProps {
 
 // 에디터 화면의 틀. 상단 바, 왼쪽 캔버스, 오른쪽 패널을 배치하고 화면 상태(모드, 기기, 탭)를 갖는다.
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
+// 사이트 내용 전체를 구독하지 않는다. 구독하면 글자를 칠 때마다 상단 바·캔버스·패널이 모두 다시 그려진다.
+// (저장 상태는 EditorTopBar가, 블록 내용은 각 탭과 사이트 렌더러가 직접 구독한다.)
 export function EditorLayout({
    siteId,
    siteStatus,
@@ -30,56 +29,14 @@ export function EditorLayout({
    aiDraftId,
    children,
 }: EditorLayoutProps) {
-   const session = useSession();
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
    const [tab, setTab] = useState<PanelTab>('structure');
-   const site = useEditorSite((state) => state.site);
-   const savedSite = useEditorSite((state) => state.savedSite);
-   const markSaved = useEditorSite((state) => state.markSaved);
-   const store = useEditorSiteStore();
-   const canUndo = useEditorSite((state) => state.past.length > 0);
-   const canRedo = useEditorSite((state) => state.future.length > 0);
    const undo = useEditorSite((state) => state.undo);
    const redo = useEditorSite((state) => state.redo);
-   // 캔버스 위의 "내 사이트 › 이름"은 편집 중인 헤더의 상호명을 따라간다.
-   const siteName = getSiteTitle(site);
-
-   // 최초 저장 뒤에 주소를 /editor/{siteId}로 바꾼다. 화면을 다시 불러오지 않아 편집 상태와 되돌리기 기록이 유지된다.
-   const handleCreated = useCallback((createdId: number) => {
-      window.history.replaceState(null, '', `/editor/${createdId}`);
-   }, []);
-
-   const {
-      siteId: savedSiteId,
-      save,
-      saving,
-      unsaved,
-      status,
-   } = useSaveSite({
-      site,
-      savedSite,
-      getSnapshot: store.getState,
-      markSaved,
-      initialSiteId: siteId,
-      aiDraftId,
-      canAutosave: Boolean(session.user),
-      onCreated: handleCreated,
-   });
-   const deploy = useDeployFlow({
-      siteId: savedSiteId,
-      siteStatus,
-      hasUnpublishedChanges,
-      savedSite,
-      unsaved,
-      saving,
-      getSiteContent: () => store.getState().site,
-   });
-
-   const previewFromModal = () => {
-      deploy.close();
-      setMode('preview');
-   };
+   // 캔버스 위의 "내 사이트 › 이름"은 편집 중인 헤더의 상호명을 따라간다. 문자열만 구독해서 상호명이 바뀔 때만 다시 그린다.
+   const siteName = useEditorSite((state) => getSiteTitle(state.site));
+   const handleSelect = useCallback(() => setTab('element'), []);
 
    // 단축키: Ctrl(Cmd)+Z 되돌리기, Ctrl(Cmd)+Shift+Z 또는 Ctrl+Y 다시하기. 편집 모드에서만 동작한다.
    // 입력칸 안에서도 브라우저 기본 되돌리기 대신 이 기능을 쓴다. (입력값을 사이트 내용이 들고 있어서 기본 되돌리기와 어긋난다)
@@ -103,23 +60,15 @@ export function EditorLayout({
 
    return (
       // 블록을 선택하면 오른쪽 패널을 요소 편집 탭으로 옮긴다. 미리보기에서는 선택 기능을 끈다.
-      <EditorSelectionProvider enabled={mode === 'edit'} onSelect={() => setTab('element')}>
+      <EditorSelectionProvider enabled={mode === 'edit'} onSelect={handleSelect}>
          <div className="flex h-full flex-col">
-            <EditorHeader
+            <EditorTopBar
                mode={mode}
                onModeChange={setMode}
-               saveStatus={status}
-               hasUnsaved={unsaved}
-               saving={saving}
-               onSave={() => save()}
-               published={deploy.published}
-               unreflected={deploy.unreflected}
-               hasUnreflectedSave={() => deploy.isUnreflected(store.getState().savedSite)}
-               onDeploy={deploy.start}
-               canUndo={canUndo}
-               canRedo={canRedo}
-               onUndo={undo}
-               onRedo={redo}
+               siteId={siteId}
+               siteStatus={siteStatus}
+               hasUnpublishedChanges={hasUnpublishedChanges}
+               aiDraftId={aiDraftId}
             />
             <div className="flex min-h-0 flex-1">
                <EditorCanvas device={device} onDeviceChange={setDevice} siteName={siteName}>
@@ -137,25 +86,6 @@ export function EditorLayout({
                </div>
             </div>
          </div>
-         {deploy.step?.name === 'form' && (
-            <DeployModal
-               siteId={deploy.step.siteId}
-               onClose={deploy.close}
-               onPreview={previewFromModal}
-               onDeployed={deploy.complete}
-            />
-         )}
-         {deploy.step?.name === 'redeploy' && (
-            <RedeployModal
-               siteId={deploy.step.siteId}
-               onClose={deploy.close}
-               onPreview={previewFromModal}
-               onRedeployed={deploy.completeRedeploy}
-            />
-         )}
-         {deploy.step?.name === 'complete' && (
-            <DeployCompleteModal url={deploy.step.url} onClose={deploy.close} />
-         )}
       </EditorSelectionProvider>
    );
 }

@@ -30,8 +30,8 @@ function toQueued(value: unknown): QueuedPlan | null {
 
 // 구독 조회 GET /subscriptions/me
 // 화면에 보여 줄 값(플랜, 한도, 사용량)을 읽을 수 없으면 틀린 값을 보여 주지 않고 오류로 알린다.
-export async function getSubscription(): Promise<Subscription> {
-   const data = record(await apiFetch<unknown>('/subscriptions/me'));
+export async function getSubscription(signal?: AbortSignal): Promise<Subscription> {
+   const data = record(await apiFetch<unknown>('/subscriptions/me', { signal }));
    const current = record(data?.current);
    const limits = record(data?.limits);
    const usage = record(data?.usage);

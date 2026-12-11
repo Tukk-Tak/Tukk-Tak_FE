@@ -22,15 +22,16 @@ export function useQuote(planName: PaidPlanName, months: number | null) {
 
    useEffect(() => {
       if (months === null) return;
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
       const timer = window.setTimeout(() => {
-         getQuote(planName, months)
+         getQuote(planName, months, controller.signal)
             .then((quote) => {
-               if (!ignore) setSettled({ key, quote, message: null });
+               if (!controller.signal.aborted) setSettled({ key, quote, message: null });
             })
             .catch((error: unknown) => {
-               if (ignore) return;
+               if (controller.signal.aborted) return;
                // 로그인이 만료된 경우는 apiClient가 이미 안내한다.
                const message = isUnauthorizedError(error) ? null : toApiError(error).message;
                setSettled({ key, quote: null, message });
@@ -38,7 +39,7 @@ export function useQuote(planName: PaidPlanName, months: number | null) {
       }, DEBOUNCE_MS);
 
       return () => {
-         ignore = true;
+         controller.abort();
          window.clearTimeout(timer);
       };
    }, [planName, months, key]);

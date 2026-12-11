@@ -43,9 +43,13 @@ function toRecord(value: unknown): PaymentRecord {
 
 // 결제 내역 조회 GET /payments?page=0&size=10
 // page는 화면 기준(1부터)으로 받아 서버 기준(0부터)으로 바꿔 보낸다.
-export async function getPayments(page: number, size: number): Promise<PaymentPage> {
+export async function getPayments(
+   page: number,
+   size: number,
+   signal?: AbortSignal,
+): Promise<PaymentPage> {
    const query = new URLSearchParams({ page: String(page - 1), size: String(size) });
-   const data = await apiFetch<PaymentsData | null>(`/payments?${query}`);
+   const data = await apiFetch<PaymentsData | null>(`/payments?${query}`, { signal });
 
    const { content, totalElements, totalPages } = data ?? {};
    if (
