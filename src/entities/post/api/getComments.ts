@@ -20,10 +20,12 @@ interface CommentPageData {
 export async function getComments(
    postId: string,
    { page }: { page: number },
+   signal?: AbortSignal,
 ): Promise<CommentPage> {
    const search = new URLSearchParams({ page: String(page), size: String(COMMENT_PAGE_SIZE) });
    const data = await apiFetch<CommentPageData | null>(
       `/post/detail/comment/${encodeURIComponent(postId)}?${search.toString()}`,
+      { signal },
    );
    if (!data || !Array.isArray(data.comments)) {
       throw new ApiError('UNKNOWN', '댓글을 불러오지 못했어요. 잠시 후 다시 시도해주세요');

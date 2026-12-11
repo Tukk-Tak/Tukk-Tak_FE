@@ -25,16 +25,17 @@ export function useBookmarkedPosts(page: number, pageSize: number) {
    const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set());
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
-      getBookmarkedPosts(page, pageSize)
+      getBookmarkedPosts(page, pageSize, controller.signal)
          .then((data) => {
-            if (ignore) return;
+            if (controller.signal.aborted) return;
             setSettled({ page, attempt, reload: reloads, outcome: { data } });
             setRemovedIds(new Set());
          })
          .catch((error: unknown) => {
-            if (!ignore) {
+            if (!controller.signal.aborted) {
                setSettled({
                   page,
                   attempt,
@@ -45,7 +46,7 @@ export function useBookmarkedPosts(page: number, pageSize: number) {
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
    }, [page, pageSize, attempt, reloads]);
 

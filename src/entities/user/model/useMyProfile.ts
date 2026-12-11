@@ -16,18 +16,20 @@ export function useMyProfile() {
    const [settled, setSettled] = useState<Settled | null>(null);
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
-      getMyProfile()
+      getMyProfile(controller.signal)
          .then((profile) => {
-            if (!ignore) setSettled({ attempt, profile, message: null });
+            if (!controller.signal.aborted) setSettled({ attempt, profile, message: null });
          })
          .catch((error: unknown) => {
-            if (!ignore) setSettled({ attempt, profile: null, message: toApiError(error).message });
+            if (!controller.signal.aborted)
+               setSettled({ attempt, profile: null, message: toApiError(error).message });
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
    }, [attempt]);
 

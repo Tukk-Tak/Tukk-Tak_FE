@@ -15,6 +15,8 @@ export function ZigzagList({ items }: { items: ListItem[] }) {
             >
                {item.image && (
                   <BlockImageFrame
+                     widthFraction={0.5}
+                     stacksWhenNarrow
                      image={item.image}
                      alt={item.name}
                      className={`aspect-[3/2] w-full ${index % 2 === 1 ? '@2xl:order-2' : ''}`}

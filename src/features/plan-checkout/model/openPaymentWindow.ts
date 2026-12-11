@@ -1,5 +1,5 @@
-import { ANONYMOUS, loadTossPayments } from '@tosspayments/tosspayments-sdk';
 import { ApiError } from '@/shared/lib/apiClient';
+import { CHUNK_LOAD_FAILED_MESSAGE, isChunkLoadError } from '@/shared/lib/chunkLoadError';
 import type { PreparedPayment } from '../types';
 import { PAYMENT_PATH } from './paymentPaths';
 
@@ -33,6 +33,15 @@ export async function openPaymentWindow(payment: PreparedPayment): Promise<void>
       throw new ApiError('TOSS_KEY_MISSING', '지금은 토스로 결제할 수 없어요');
    }
 
+   // 토스 SDK는 결제 버튼을 눌렀을 때 받는다. (요금제·결제 화면을 처음 열 때 받는 코드에서 빼 둔다.)
+   // 화면을 열어 둔 사이 새 버전이 배포됐거나 통신이 잠깐 끊기면 받지 못한다. 새로고침하면 풀리므로 그렇게 안내한다.
+   const { ANONYMOUS, loadTossPayments } = await import('@tosspayments/tosspayments-sdk').catch(
+      (error: unknown) => {
+         if (isChunkLoadError(error))
+            throw new ApiError('CHUNK_LOAD_FAILED', CHUNK_LOAD_FAILED_MESSAGE);
+         throw error;
+      },
+   );
    const toss = await loadTossPayments(TOSS_CLIENT_KEY);
    await toss.payment({ customerKey: ANONYMOUS }).requestPayment({
       method: 'CARD',
