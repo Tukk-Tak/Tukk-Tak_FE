@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { Modal } from '@/shared/ui/Modal';
 import type { DeployResult } from '../api/deploySite';
-import { SLUG_MAX } from '../model/slug';
+import { SLUG_HINT, SLUG_MAX } from '../model/slug';
 import { useDeployForm } from '../model/useDeployForm';
 import { DeployConsent } from './DeployConsent';
 
@@ -92,16 +92,16 @@ export function DeployModal({ siteId, onClose, onPreview, onDeployed }: DeployMo
             </form>
             <div id={messageId}>
                {form.slugError ? (
-                  <FieldMessage tone="error">{form.slugError}</FieldMessage>
+                  <FieldMessage tone="error" className="whitespace-pre-line">
+                     {form.slugError}
+                  </FieldMessage>
                ) : form.available ? (
                   <FieldMessage tone="success" className="flex items-center gap-1">
                      <Check aria-hidden className="size-3.5" />
                      사용할 수 있는 주소예요
                   </FieldMessage>
                ) : (
-                  <FieldMessage>
-                     영문 소문자·숫자·하이픈(-), 3~20자, 하이픈으로 시작하거나 끝날 수 없어요.
-                  </FieldMessage>
+                  <FieldMessage className="whitespace-pre-line">{SLUG_HINT}</FieldMessage>
                )}
             </div>
             {form.available && (

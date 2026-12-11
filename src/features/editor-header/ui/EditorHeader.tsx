@@ -4,6 +4,7 @@ import { Redo2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type MouseEvent } from 'react';
+import { MY_SITES_PATH } from '@/shared/config/routes';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { Button } from '@/shared/ui/Button';
 import type { EditorMode } from '../types';
@@ -160,7 +161,7 @@ export function EditorHeader({
             />
          )}
          {leaveModal === 'unpublished' && (
-            <UnpublishedModal onStay={closeLeaveModal} onLeave={() => router.push(HOME_PATH)} />
+            <UnpublishedModal onStay={closeLeaveModal} onLeave={() => router.push(MY_SITES_PATH)} />
          )}
       </header>
    );

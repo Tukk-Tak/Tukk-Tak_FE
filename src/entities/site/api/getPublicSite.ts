@@ -2,9 +2,9 @@ import { ApiError, apiFetch } from '@/shared/lib/apiClient';
 import { normalizeSiteContent, type SiteContentRaw } from '../model/normalizeSiteContent';
 import type { SiteContent } from '../types';
 
-// 배포한 사이트 조회. 방문자가 보는 것이라 로그인 토큰 없이 부른다. 없는 주소나 공개가 끝난 사이트는 null이다.
-// TODO: 백엔드에 요청한 형식을 가정한 것이다. 명세를 받으면 주소와 응답 모양을 맞춘다.
-//  - GET /deployments/public/{slug} → { theme, rows } (사이트 조회와 같은 형식), 없으면 404
+// 배포한 사이트 조회 GET /deployments/public/{slug}. 방문자가 보는 것이라 로그인 토큰 없이 부른다.
+// 응답 data는 { slug, theme, rows, publishedAt }이다.
+// 없는 주소, 형식이 틀린 주소, 배포가 취소된(공개 기간이 끝난) 사이트, 탈퇴한 회원의 사이트는 모두 404라서 null이다.
 export async function getPublicSite(slug: string): Promise<SiteContent | null> {
    let data: SiteContentRaw | null;
    try {
