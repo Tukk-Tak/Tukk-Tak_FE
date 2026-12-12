@@ -1,5 +1,5 @@
-import { AdminPlaceholder } from '@/widgets/admin-sidebar';
+import { DeploymentList } from '@/widgets/admin-deployment-list';
 
 export default function AdminDeploySitesPage() {
-   return <AdminPlaceholder title="배포 사이트" />;
+   return <DeploymentList />;
 }
