@@ -26,7 +26,7 @@ const COLUMNS: DataTableColumn<AdminMember>[] = [
    {
       header: '가입 방식',
       width: 'w-[11%]',
-      cell: (member) => AUTH_PROVIDER_LABEL[member.authProvider],
+      cell: (member) => (member.authProvider ? AUTH_PROVIDER_LABEL[member.authProvider] : '-'),
    },
    { header: '가입일', width: 'w-[12%]', cell: (member) => formatJoinedAt(member.joinedAt) },
    { header: '플랜', width: 'w-[13%]', cell: (member) => <PlanBadge member={member} /> },

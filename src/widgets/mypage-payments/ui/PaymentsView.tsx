@@ -3,7 +3,7 @@
 import { useSubscription } from '@/entities/plan';
 import { useSession } from '@/entities/user/model/useSession';
 import { CurrentPlanCard } from './CurrentPlanCard';
-import { LoadError } from './LoadError';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PaymentHistory } from './PaymentHistory';
 import { CardSkeleton } from './PaymentSkeletons';
 
