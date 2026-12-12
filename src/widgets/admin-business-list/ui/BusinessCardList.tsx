@@ -20,7 +20,7 @@ export function BusinessCardList({ items }: { items: BusinessVerification[] }) {
                <p className="mt-1 text-[13px] text-black/70">
                   {item.businessNumber || '-'} · 대표 {item.ceoName || '-'}
                </p>
-               {item.failReason && (
+               {item.status !== 'APPROVED' && (
                   <p className="mt-1 text-[13px] text-black/70">사유: {formatFailReason(item)}</p>
                )}
                <p className="mt-1 text-xs text-black/40">{formatVerifiedAt(item.verifiedAt)}</p>
