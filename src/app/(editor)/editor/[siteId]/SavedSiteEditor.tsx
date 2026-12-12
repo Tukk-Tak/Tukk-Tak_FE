@@ -20,6 +20,7 @@ export function SavedSiteEditor({ siteId }: { siteId: number }) {
          <EditorScreen
             siteId={state.site.siteId}
             siteStatus={state.site.siteStatus}
+            hasUnpublishedChanges={state.site.hasUnpublishedChanges}
             initialSite={state.site.content}
          />
       );

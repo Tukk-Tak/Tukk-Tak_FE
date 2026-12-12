@@ -1,3 +1,7 @@
+'use client';
+
+// 서버 컴포넌트(배포된 사이트 페이지)가 entities/block 입구(index)를 거쳐 이 파일을 가져오므로, 클라이언트 파일로 표시한다.
+// (표시하지 않으면 서버에서 createContext를 쓸 수 없다는 빌드 오류가 난다.)
 import { createContext, useContext } from 'react';
 
 // 사이트를 그리는 기준 폭. (에디터 PC 화면과 같다)

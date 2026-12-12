@@ -13,6 +13,7 @@ import { EditorTopBar } from './EditorTopBar';
 interface EditorLayoutProps {
    siteId: number | null; // 아직 저장한 적이 없으면 null
    siteStatus: SiteStatus;
+   hasUnpublishedChanges: boolean;
    aiDraftId?: number; // 저장하지 않은 AI 초안으로 시작했을 때. 첫 저장에 함께 보낸다.
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
 }
@@ -21,7 +22,13 @@ interface EditorLayoutProps {
 // 미리보기에서는 오른쪽 패널을 숨겨 캔버스가 화면 전체를 쓴다.
 // 사이트 내용 전체를 구독하지 않는다. 구독하면 글자를 칠 때마다 상단 바·캔버스·패널이 모두 다시 그려진다.
 // (저장 상태는 EditorTopBar가, 블록 내용은 각 탭과 사이트 렌더러가 직접 구독한다.)
-export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: EditorLayoutProps) {
+export function EditorLayout({
+   siteId,
+   siteStatus,
+   hasUnpublishedChanges,
+   aiDraftId,
+   children,
+}: EditorLayoutProps) {
    const [mode, setMode] = useState<EditorMode>('edit');
    const [device, setDevice] = useState<DeviceKind>('pc');
    const [tab, setTab] = useState<PanelTab>('structure');
@@ -60,6 +67,7 @@ export function EditorLayout({ siteId, siteStatus, aiDraftId, children }: Editor
                onModeChange={setMode}
                siteId={siteId}
                siteStatus={siteStatus}
+               hasUnpublishedChanges={hasUnpublishedChanges}
                aiDraftId={aiDraftId}
             />
             <div className="flex min-h-0 flex-1">
