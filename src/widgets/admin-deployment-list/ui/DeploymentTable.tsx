@@ -47,8 +47,10 @@ const ERROR_COLUMNS: DataTableColumn<AdminDeploymentError>[] = [
    {
       header: '오류 사유',
       width: 'w-[24%]',
-      cell: (error) => error.failReason || '-',
-      title: (error) => error.failReason,
+      // 키보드 사용자도 원문을 모두 볼 수 있게 말줄임 대신 줄을 바꾼다.
+      cell: (error) => (
+         <span className="block break-words whitespace-normal">{error.failReason || '-'}</span>
+      ),
    },
    { header: '오류 일시', width: 'w-[15%]', cell: (error) => formatErrorTime(error.failedAt) },
 ];

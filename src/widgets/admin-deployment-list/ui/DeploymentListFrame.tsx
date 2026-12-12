@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DeploymentPageState } from '@/entities/admin-deployment';
 import { LoadError } from '@/shared/ui/LoadError';
 import { Pagination } from '@/shared/ui/Pagination';
@@ -29,10 +29,22 @@ export function DeploymentListFrame<Item>({
    const rootRef = useRef<HTMLDivElement>(null);
    const { draft, setDraft, keyword, page, setPage } = search;
 
-   // 보고 있던 페이지가 사라졌으면(개수가 줄었을 때) 마지막 페이지로 옮긴다.
-   if (list.status === 'success' && list.totalPages > 0 && page > list.totalPages) {
-      setPage(list.totalPages);
+   // 불러오는 동안에도 페이지 버튼을 남기려고 마지막으로 안 페이지 수를 기억한다.
+   // (버튼이 사라지면 키보드로 페이지를 넘길 때 포커스를 잃는다.)
+   const [totalPages, setTotalPages] = useState(0);
+   if (list.status === 'success' && list.totalPages !== totalPages) {
+      setTotalPages(list.totalPages);
    }
+
+   // 보고 있던 페이지가 사라졌으면(개수가 줄었을 때) 마지막 페이지로 옮긴다.
+   // page는 부모의 상태라서 렌더링 중이 아니라 effect에서 바꾼다.
+   const overflowPage =
+      list.status === 'success' && list.totalPages > 0 && page > list.totalPages
+         ? list.totalPages
+         : null;
+   useEffect(() => {
+      if (overflowPage !== null) setPage(overflowPage);
+   }, [overflowPage, setPage]);
 
    const renderList = () => {
       if (list.status === 'loading') {
@@ -60,20 +72,7 @@ export function DeploymentListFrame<Item>({
             </div>
          );
       }
-      return (
-         <>
-            {children(list.items)}
-            <Pagination
-               page={page}
-               totalPages={list.totalPages}
-               onChange={(next) => {
-                  setPage(next);
-                  scrollAreaToTop(rootRef.current);
-               }}
-               className="mt-6"
-            />
-         </>
-      );
+      return children(list.items);
    };
 
    return (
@@ -104,6 +103,17 @@ export function DeploymentListFrame<Item>({
          </div>
 
          <div className="mt-5">{renderList()}</div>
+         {list.status !== 'error' && (
+            <Pagination
+               page={page}
+               totalPages={totalPages}
+               onChange={(next) => {
+                  setPage(next);
+                  scrollAreaToTop(rootRef.current);
+               }}
+               className="mt-6"
+            />
+         )}
       </div>
    );
 }

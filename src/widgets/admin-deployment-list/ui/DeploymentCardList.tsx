@@ -47,7 +47,7 @@ export function DeploymentErrorCardList({ errors }: { errors: AdminDeploymentErr
             <li key={error.id} className={CARD_CLASS}>
                <p className="text-brand-brown truncate text-sm font-bold">{error.nickname}</p>
                <Links url={error.url} grafanaUrl={error.grafanaUrl} />
-               <p className="mt-2 break-words text-black/70">{error.failReason || '-'}</p>
+               <p className="mt-2 wrap-break-word text-black/70">{error.failReason || '-'}</p>
                <p className="mt-1 text-xs text-black/40">{formatErrorTime(error.failedAt)}</p>
             </li>
          ))}
