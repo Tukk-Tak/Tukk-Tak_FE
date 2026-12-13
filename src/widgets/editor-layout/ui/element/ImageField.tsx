@@ -1,9 +1,10 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
-import { BLOCK_IMAGE_TYPES, getImageFileError, type BlockImage } from '@/entities/block';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { BLOCK_IMAGE_TYPES, prepareImageFile, type BlockImage } from '@/entities/block';
 import { Button } from '@/shared/ui/Button';
+import { useLatestRequest } from '@/shared/lib/useLatestRequest';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
 import { toBlockImage } from './imageFiles';
 import { ScaleSlider } from './ScaleSlider';
@@ -18,29 +19,43 @@ interface ImageFieldProps {
    scaleLabel?: string;
 }
 
+// 사진 고르기 요청을 구분하는 key. 이 칸에는 사진이 한 장뿐이라 하나만 쓴다.
+const PICK_KEY = 'pick';
+
 // 사진 한 장을 올리고 바꾸고 지우는 입력. 클릭해서 고르거나 끌어다 놓을 수 있다.
 // 올린 사진은 저장하기 전까지 브라우저의 임시 주소로 보여 주고, 저장할 때 서버에 올라간다.
 export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: ImageFieldProps) {
    const inputRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
    const [error, setError] = useState<string | null>(null);
+   // 사진을 줄이는 사이에 다른 사진을 또 고르거나, 사진을 지우거나, 이 칸이 화면에서 사라지면 그 결과는 버린다.
+   const { begin, cancel } = useLatestRequest();
+   // 사진을 줄이는 데 시간이 걸려서, 끝났을 때는 그사이 바뀐 값(사진 크기, 갤러리의 다른 사진 등)을 쓰는 최신 함수로 반영한다.
+   const latestRef = useRef({ onChange, scale: image?.scale });
+   useEffect(() => {
+      latestRef.current = { onChange, scale: image?.scale };
+   });
 
    const hasImage = Boolean(image?.url);
    const scale = image?.scale ?? 1;
    const unused = Boolean(unusedNotice);
 
-   const pick = (file: File | undefined) => {
+   const pick = async (file: File | undefined) => {
       if (!file) return;
-      const fileError = getImageFileError(file);
-      setError(fileError);
+      const isLatest = begin(PICK_KEY);
+      const prepared = await prepareImageFile(file);
+      if (!isLatest()) return;
+      setError(prepared.error);
+      if (!prepared.file) return;
       // 바꿀 때 사진 크기는 그대로 이어 간다.
-      if (!fileError) onChange(toBlockImage(file, image?.scale));
+      const latest = latestRef.current;
+      latest.onChange(toBlockImage(prepared.file, latest.scale));
    };
 
    const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
       event.preventDefault();
       setDragging(false);
-      pick(event.dataTransfer.files[0]);
+      void pick(event.dataTransfer.files[0]);
    };
 
    return (
@@ -60,7 +75,7 @@ export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: Im
                accept={BLOCK_IMAGE_TYPES.join(',')}
                className="hidden"
                onChange={(event) => {
-                  pick(event.target.files?.[0]);
+                  void pick(event.target.files?.[0]);
                   // 같은 파일을 지웠다가 다시 고를 수 있도록 선택값을 비운다.
                   event.target.value = '';
                }}
@@ -81,6 +96,8 @@ export function ImageField({ id, image, onChange, unusedNotice, scaleLabel }: Im
                         variant="outline"
                         size="md"
                         onClick={() => {
+                           // 교체하려고 고른 사진을 줄이는 중이었다면 그 결과가 지운 자리에 다시 들어가지 않게 한다.
+                           cancel(PICK_KEY);
                            setError(null);
                            onChange(undefined);
                         }}

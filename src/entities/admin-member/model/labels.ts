@@ -18,7 +18,7 @@ export const PLAN_BADGE_TONE: Record<PlanName, StatusBadgeTone> = {
    PREMIUM: 'orange-outline',
 };
 
-export const AUTH_PROVIDER_LABEL: Record<AdminMember['authProvider'], string> = {
+export const AUTH_PROVIDER_LABEL: Record<NonNullable<AdminMember['authProvider']>, string> = {
    LOCAL: '이메일',
    GOOGLE: '구글',
 };

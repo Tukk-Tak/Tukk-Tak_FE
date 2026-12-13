@@ -80,7 +80,9 @@ export function AddBlockSheet({ existingTypes, onAdd, triggerRef, onClose }: Add
    }, [triggerRef]);
 
    // 버튼 위치를 따라간다. 패널이 스크롤되거나 창 크기가 바뀌면 다시 계산한다.
+   // 스크롤 이벤트는 한 프레임에도 여러 번 오므로 프레임당 한 번만 계산하고, 위치가 그대로면 다시 그리지 않는다.
    useLayoutEffect(() => {
+      let frame = 0;
       const update = () => {
          const trigger = triggerRef.current;
          if (!trigger) return;
@@ -91,20 +93,38 @@ export function AddBlockSheet({ existingTypes, onAdd, triggerRef, onClose }: Add
             return;
          }
          const top = Math.min(rect.top, window.innerHeight);
-         setPosition({
+         const next = {
             left: rect.left,
             width: rect.width,
             bottom: window.innerHeight - top + 8,
             maxHeight: Math.max(top - 24, 160),
+         };
+         setPosition((prev) =>
+            prev &&
+            prev.left === next.left &&
+            prev.width === next.width &&
+            prev.bottom === next.bottom &&
+            prev.maxHeight === next.maxHeight
+               ? prev
+               : next,
+         );
+      };
+      const scheduleUpdate = () => {
+         if (frame) return;
+         frame = requestAnimationFrame(() => {
+            frame = 0;
+            update();
          });
       };
+      // 처음 위치는 그리기 전에 바로 계산해야 시트가 엉뚱한 곳에 잠깐 보이지 않는다.
       update();
-      window.addEventListener('resize', update);
+      window.addEventListener('resize', scheduleUpdate);
       // 스크롤은 패널 안쪽에서 일어나므로 캡처 단계로 받는다.
-      document.addEventListener('scroll', update, true);
+      document.addEventListener('scroll', scheduleUpdate, true);
       return () => {
-         window.removeEventListener('resize', update);
-         document.removeEventListener('scroll', update, true);
+         cancelAnimationFrame(frame);
+         window.removeEventListener('resize', scheduleUpdate);
+         document.removeEventListener('scroll', scheduleUpdate, true);
       };
    }, [triggerRef]);
 

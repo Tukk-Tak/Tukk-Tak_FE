@@ -20,7 +20,8 @@ export const sentryOptions = {
    dsn,
    enabled: process.env.NODE_ENV === 'production' && Boolean(dsn),
 
-   // 성능 측정은 쓰지 않는다. 필요해지면 샘플링 비율을 낮게 켠다.
+   // 성능 측정은 쓰지 않는다. 필요해지면 next.config.ts의 bundleSizeOptimizations에서 excludeTracing을 먼저 지우고,
+   // 그다음 이 샘플링 비율을 낮게 켠다. (excludeTracing이 있으면 성능 측정 코드가 빌드에서 빠져서 비율만 올려도 켜지지 않는다.)
    tracesSampleRate: 0,
    // 백엔드로 가는 요청에 sentry-trace·baggage 헤더를 붙이지 않는다. (백엔드 CORS가 허용하지 않으면 요청이 막힌다.)
    tracePropagationTargets: [] as string[],

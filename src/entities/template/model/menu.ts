@@ -80,7 +80,7 @@ export const MENU_TEMPLATE: Template = {
                   variant: 'single',
                   content: {
                      title: '이용 안내',
-                     body: '영업시간, 예약, 주차 등 방문 전에 알려 드리고 싶은 내용을 적어 주세요.',
+                     body: SAMPLE.visitBody,
                   },
                },
             ],

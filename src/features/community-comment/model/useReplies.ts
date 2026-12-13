@@ -42,12 +42,19 @@ export function useReplies(
    const latestRef = useRef<Promise<void>>(Promise.resolve());
    // 마지막으로 시작한 요청의 응답을 아직 기다리는 중인지. (조용한 갱신은 status를 바꾸지 않아서 따로 기억한다.)
    const inFlightRef = useRef(false);
+   // 진행 중인 요청을 끊는 데 쓴다. 새로 불러오면 이전 요청을, 댓글이 화면에서 사라지면 남은 요청을 끊는다.
+   const controllerRef = useRef<AbortController | null>(null);
+
+   useEffect(() => () => controllerRef.current?.abort(), []);
 
    // 불러오기를 끝낼 때까지 기다리고, 실패해도 던지지 않는다. (실패는 status로 알린다.)
    // quiet: 실시간 갱신. 불러오는 표시를 띄우지 않고, 실패해도 보던 답글을 둔다.
    const load = useCallback(
       (quiet = false): Promise<void> => {
          const request = ++requestRef.current;
+         controllerRef.current?.abort();
+         const controller = new AbortController();
+         controllerRef.current = controller;
          inFlightRef.current = true;
          setState((prev) =>
             quiet ? prev : { ...prev, expanded: true, status: 'loading', message: null },
@@ -55,7 +62,7 @@ export function useReplies(
 
          const run = (async () => {
             try {
-               const items = await getReplies(postId, rootId);
+               const items = await getReplies(postId, rootId, controller.signal);
                if (request !== requestRef.current) return latestRef.current;
                inFlightRef.current = false;
                setState((prev) => ({
@@ -68,6 +75,8 @@ export function useReplies(
                }));
             } catch (error) {
                if (request !== requestRef.current) return latestRef.current;
+               // 화면에서 사라져서 끊은 요청이다. 보여 줄 곳이 없으므로 아무것도 하지 않는다.
+               if (controller.signal.aborted) return;
                inFlightRef.current = false;
                setState((prev) =>
                   // 조용한 갱신의 실패는 알리지 않는다. 다만 보여 줄 답글을 아직 한 번도 받지 못했다면 오류를 알려야 한다.

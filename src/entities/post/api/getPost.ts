@@ -45,7 +45,9 @@ function toPostDetail(data: PostDetailData | null | undefined): PostDetail {
 // 게시물 상세 조회 GET /post/detail/{postId}
 // 로그인했다면 토큰이 함께 가서(apiFetch가 붙인다) liked·bookmarked를 그 사용자 기준으로 돌려주고, 로그인하지 않았으면 둘 다 false다.
 // 이 화면은 로그인하지 않아도 볼 수 있어서 인증 오류는 나지 않는다. 없거나 삭제된(소프트 딜리트) 글은 404이다.
-export async function getPost(id: string): Promise<PostDetail> {
-   const data = await apiFetch<PostDetailData | null>(`/post/detail/${encodeURIComponent(id)}`);
+export async function getPost(id: string, signal?: AbortSignal): Promise<PostDetail> {
+   const data = await apiFetch<PostDetailData | null>(`/post/detail/${encodeURIComponent(id)}`, {
+      signal,
+   });
    return toPostDetail(data);
 }

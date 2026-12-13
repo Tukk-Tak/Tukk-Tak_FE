@@ -36,8 +36,8 @@ export function toMemberBusiness(value: unknown): MemberBusiness | null {
 // 회원 정보 조회 GET /members/me
 // 세션 확인에 쓰는 것과 같은 API이지만, 이 화면은 이메일·전화번호·주소·동의 정보까지 필요해서 전체를 따로 받는다.
 // 로그인 토큰이 없거나 만료되면 401이고, 그때는 apiClient가 로그아웃과 안내를 처리한다.
-export async function getMyProfile(): Promise<MemberProfile> {
-   const data = await apiFetch<MyProfileData | null>('/members/me');
+export async function getMyProfile(signal?: AbortSignal): Promise<MemberProfile> {
+   const data = await apiFetch<MyProfileData | null>('/members/me', { signal });
 
    const email = text(data?.email);
    const name = text(data?.name);

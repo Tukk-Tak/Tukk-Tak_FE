@@ -46,20 +46,22 @@ export function usePosts(params: GetPostsParams, viewer: string | null) {
    const key = JSON.stringify([params, attempt, viewerChanges]);
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
       // apiFetch가 요청을 보내는 순간 읽는 것과 같은 토큰으로 판단한다.
       sentWithTokenRef.current = getAccessToken() !== null;
-      getPosts(params)
+      getPosts(params, controller.signal)
          .then((data) => {
-            if (!ignore) setSettled({ key, outcome: { data } });
+            if (!controller.signal.aborted) setSettled({ key, outcome: { data } });
          })
          .catch((error: unknown) => {
-            if (!ignore) setSettled({ key, outcome: { message: toApiError(error).message } });
+            if (!controller.signal.aborted)
+               setSettled({ key, outcome: { message: toApiError(error).message } });
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
       // params 객체는 렌더링마다 새로 만들어지므로, 내용이 같은지는 key(직렬화한 값)로 판단한다.
       // eslint-disable-next-line react-hooks/exhaustive-deps

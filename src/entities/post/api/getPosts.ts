@@ -47,14 +47,14 @@ export function toPostSummary(data: PostSummaryData): PostSummary {
 //   '#'은 URL에서 뒷부분을 잘라 버리므로 URLSearchParams로 인코딩해서 보낸다.
 // - page(1부터)·size(1~30)가 범위를 벗어나거나 숫자가 아니면 400이고, 문구는 서버 message를 그대로 보여 준다.
 // 서버는 범위를 넘은 page를 마지막 페이지로 맞춰 주지 않고 빈 목록을 돌려준다. 그 처리는 호출하는 화면이 한다.
-export async function getPosts(params: GetPostsParams): Promise<PostPage> {
+export async function getPosts(params: GetPostsParams, signal?: AbortSignal): Promise<PostPage> {
    const search = new URLSearchParams();
    if (params.keyword) search.set('keyword', params.keyword);
    search.set('sort', SORT_PARAM[params.sort]);
    search.set('page', String(params.page));
    search.set('size', String(params.pageSize));
 
-   const data = await apiFetch<PostPageData | null>(`/post?${search.toString()}`);
+   const data = await apiFetch<PostPageData | null>(`/post?${search.toString()}`, { signal });
    if (!data || !Array.isArray(data.posts)) {
       throw new ApiError('UNKNOWN', '글 목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요');
    }

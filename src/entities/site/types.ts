@@ -35,6 +35,7 @@ export interface SiteSummary {
    siteStatus: SiteStatus;
    lastSavedAt: string;
    url: string | null; // 배포한 주소. 배포하지 않았으면 null이다.
+   slug: string | null; // 배포할 때 정한 링크명. 배포한 적이 없으면 null이다.
    // 자동 삭제까지 남은 일수. 배포하지 않은 사이트만 있고(처음 저장한 날부터 180일, 다시 저장해도 그대로이다), 배포한 사이트는 null이다.
    remainingDays: number | null;
    content: SiteContent | null; // 썸네일을 그릴 내용. 받은 값으로 그릴 수 없으면 null이다.
@@ -62,5 +63,6 @@ export interface SiteDetail {
    siteId: number;
    siteStatus: SiteStatus;
    lastSavedAt: string;
+   hasUnpublishedChanges: boolean; // 배포한 사이트에 아직 반영하지 않은 저장 내용이 있는지
    content: SiteContent;
 }

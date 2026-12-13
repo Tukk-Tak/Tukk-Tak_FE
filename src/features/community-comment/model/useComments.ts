@@ -51,16 +51,17 @@ export function useComments(postId: string, page: number, viewer: string | null)
    const key = JSON.stringify([base, remoteChanges]);
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
       // apiFetch가 요청을 보내는 순간 읽는 것과 같은 토큰으로 판단한다.
       sentWithTokenRef.current = getAccessToken() !== null;
-      getComments(postId, { page })
+      getComments(postId, { page }, controller.signal)
          .then((data) => {
-            if (!ignore) setSettled({ key, base, postId, outcome: { data } });
+            if (!controller.signal.aborted) setSettled({ key, base, postId, outcome: { data } });
          })
          .catch((error: unknown) => {
-            if (ignore) return;
+            if (controller.signal.aborted) return;
             setSettled((prev) =>
                // 같은 화면을 실시간 갱신으로 다시 받다가 실패했다면, 받아 둔 목록을 그대로 쓴다.
                prev && prev.base === base && 'data' in prev.outcome
@@ -70,7 +71,7 @@ export function useComments(postId: string, page: number, viewer: string | null)
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
       // 입력이 같은지는 직렬화한 key로 판단한다.
       // eslint-disable-next-line react-hooks/exhaustive-deps

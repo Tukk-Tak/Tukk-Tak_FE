@@ -10,7 +10,13 @@ export function SplitHero({ content }: { content: HeroContent }) {
    return (
       <div className={`grid items-center gap-8 ${image ? '@2xl:grid-cols-2' : ''}`}>
          {image && (
-            <BlockImageFrame image={image} alt="" className="aspect-3/2 w-full @2xl:order-2" />
+            <BlockImageFrame
+               image={image}
+               alt=""
+               widthFraction={0.5}
+               stacksWhenNarrow
+               className="aspect-3/2 w-full @2xl:order-2"
+            />
          )}
          <HeroText title={title} subtitle={subtitle} badges={badges} align="left" />
       </div>

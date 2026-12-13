@@ -21,6 +21,11 @@ export const PROFILE_EDIT_PATH = '/mypage/profile/edit';
 // 비밀번호 재설정. 로그인 화면의 "비밀번호를 잊으셨나요?"가 이 주소로 보낸다.
 export const FIND_PASSWORD_PATH = '/find-password';
 
+// 배포한 사이트의 공개 주소. 서버가 배포 응답에 담는 주소와 같은 형식이다.
+export function getPublicSitePath(slug: string) {
+   return `/s/${slug}`;
+}
+
 // 저장된 사이트를 에디터에서 연다.
 export function getEditorPath(siteId: number) {
    return `/editor/${siteId}`;

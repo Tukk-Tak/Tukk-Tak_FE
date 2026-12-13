@@ -8,6 +8,7 @@ interface SiteSummaryRaw extends SiteContentRaw {
    siteStatus?: SiteStatus;
    lastSavedAt?: string;
    url?: string | null;
+   slug?: string | null;
    remainingDays?: number | null;
 }
 
@@ -56,6 +57,7 @@ function toSummary(site: SiteSummaryRaw): SiteSummary {
       siteStatus: site.siteStatus ?? 'DRAFT',
       lastSavedAt: site.lastSavedAt ?? '',
       url: site.url ?? null,
+      slug: site.slug ?? null,
       remainingDays: toRemainingDays(site.remainingDays),
       content: toContent(site),
    };

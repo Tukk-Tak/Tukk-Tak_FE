@@ -16,20 +16,21 @@ export function usePayments(page: number, size: number) {
    const [settled, setSettled] = useState<Settled | null>(null);
 
    useEffect(() => {
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
-      getPayments(page, size)
+      getPayments(page, size, controller.signal)
          .then((data) => {
-            if (!ignore) setSettled({ page, attempt, outcome: { data } });
+            if (!controller.signal.aborted) setSettled({ page, attempt, outcome: { data } });
          })
          .catch((error: unknown) => {
-            if (!ignore) {
+            if (!controller.signal.aborted) {
                setSettled({ page, attempt, outcome: { message: toApiError(error).message } });
             }
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
    }, [page, size, attempt]);
 

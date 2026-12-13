@@ -80,6 +80,8 @@ export function PostDetail({ postId }: { postId: string }) {
                      id={detail.post.id}
                      thumbnailUrl={detail.post.thumbnailUrl}
                      className="mt-6 aspect-21/10 w-full rounded-2xl"
+                     // 넓은 화면에서는 오른쪽에 댓글 칸(23rem)이 있어서 본문이 화면보다 좁다.
+                     sizes="(max-width: 1024px) 100vw, 900px"
                   />
 
                   <div className="mt-4 flex flex-wrap items-center gap-x-4 border-b border-brand-line pb-3">

@@ -3,17 +3,30 @@
 import { TriangleAlert, Upload } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
 import { formatFileSize } from '@/shared/lib/formatFileSize';
+import { useDelayedFlag } from '@/shared/lib/useDelayedFlag';
 import { Button } from '@/shared/ui/Button';
 import { FormField } from '@/shared/ui/FormField';
 import type { usePhotoPicker } from '../model/usePhotoPicker';
-import { PHOTO_MAX_BYTES } from '../model/validation';
+import { PHOTO_MAX_BYTES, PHOTO_ORIGINAL_MAX_BYTES } from '../model/validation';
 
 interface PhotoFieldProps {
    photo: ReturnType<typeof usePhotoPicker>;
    disabled: boolean;
 }
 
-const MAX_MB = PHOTO_MAX_BYTES / (1024 * 1024);
+const MB = 1024 * 1024;
+// 고를 수 있는 원본 크기. 고른 사진은 줄여서 올리므로 안내에는 이 값을 쓴다.
+const ORIGINAL_MAX_MB = PHOTO_ORIGINAL_MAX_BYTES / MB;
+const UPLOAD_MAX_MB = PHOTO_MAX_BYTES / MB;
+
+const ERROR_TITLE = {
+   type: 'JPG, PNG 파일만 올릴 수 있어요.',
+   size: `파일이 너무 커요. ${ORIGINAL_MAX_MB}MB 이하의 사진을 올려주세요.`,
+   compressedSize: `사진을 줄여도 ${UPLOAD_MAX_MB}MB가 넘어요. 다른 사진을 올려주세요.`,
+} as const;
+
+// 사진을 줄이는 데 이보다 오래 걸리면 안내를 보여 준다.
+const PREPARING_NOTICE_DELAY_MS = 1000;
 
 // 사진을 올릴 수 없을 때 보여 주는 경고 영역. (형식·용량 오류)
 function PhotoProblem({
@@ -46,12 +59,14 @@ export function PhotoField({ photo, disabled }: PhotoFieldProps) {
    const inputId = useId();
    const inputRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
+   // 사진은 보통 금방 줄어들어서, 오래 걸릴 때만 안내한다. (등록 버튼은 줄이는 동안 늘 잠긴다.)
+   const showPreparing = useDelayedFlag(photo.preparing, PREPARING_NOTICE_DELAY_MS);
 
    const openPicker = () => inputRef.current?.click();
 
    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
-      if (file) photo.select(file);
+      if (file) void photo.select(file);
       // 같은 파일을 다시 골라도 변경으로 인식되게 비운다.
       event.target.value = '';
    };
@@ -62,7 +77,7 @@ export function PhotoField({ photo, disabled }: PhotoFieldProps) {
       if (disabled) return;
       // 한 장만 올릴 수 있으므로 여러 장을 놓아도 첫 번째만 쓴다.
       const file = event.dataTransfer.files[0];
-      if (file) photo.select(file);
+      if (file) void photo.select(file);
    };
 
    return (
@@ -87,15 +102,11 @@ export function PhotoField({ photo, disabled }: PhotoFieldProps) {
          >
             {photo.error ? (
                <PhotoProblem
-                  title={
-                     photo.error.code === 'size'
-                        ? `파일이 너무 커요. ${MAX_MB}MB 이하의 사진을 올려주세요.`
-                        : 'JPG, PNG 파일만 올릴 수 있어요.'
-                  }
+                  title={ERROR_TITLE[photo.error.code]}
                   detail={`선택한 파일 ${
-                     photo.error.code === 'size'
-                        ? formatFileSize(photo.error.size)
-                        : photo.error.name
+                     photo.error.code === 'type'
+                        ? photo.error.name
+                        : formatFileSize(photo.error.size)
                   }`}
                >
                   <Button variant="outline" size="field" disabled={disabled} onClick={openPicker}>
@@ -153,11 +164,15 @@ export function PhotoField({ photo, disabled }: PhotoFieldProps) {
                      사진 1장을 올려주세요
                   </span>
                   <span className="text-xs text-black/40">
-                     제목 아래 가장 위에 보여요 · JPG·PNG, 최대 {MAX_MB}MB
+                     제목 아래 가장 위에 보여요 · JPG·PNG, 최대 {ORIGINAL_MAX_MB}MB
                   </span>
                </button>
             )}
          </div>
+         {/* 줄이기가 오래 걸리면 등록 버튼이 잠긴 이유를 알려 준다. */}
+         <p role="status" className="mt-2 text-xs text-black/50 empty:hidden">
+            {showPreparing ? '사진을 준비하고 있어요…' : ''}
+         </p>
       </FormField>
    );
 }

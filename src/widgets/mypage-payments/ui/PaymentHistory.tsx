@@ -6,7 +6,7 @@ import { usePageParam } from '@/shared/lib/usePageParam';
 import { ButtonLink } from '@/shared/ui/ButtonLink';
 import { Pagination } from '@/shared/ui/Pagination';
 import { scrollAreaToTop } from '@/shared/ui/ScrollArea';
-import { LoadError } from './LoadError';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PaymentCardList } from './PaymentCardList';
 import { TableSkeleton } from './PaymentSkeletons';
 import { PaymentTable } from './PaymentTable';

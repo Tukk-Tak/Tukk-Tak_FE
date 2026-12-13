@@ -9,6 +9,7 @@ export const SAMPLE = {
    heroBadges: ['대표 특징 1', '대표 특징 2'],
    storyTitle: '우리 가게 이야기',
    storyBody: '가게를 시작한 이유와 소개하고 싶은 이야기를 적어 주세요.',
+   visitBody: '영업시간, 예약, 주차 등 방문 전에 알려 드리고 싶은 내용을 적어 주세요.',
    address: '주소를 입력해 주세요',
    phone: '연락처를 입력해 주세요',
    hours: '영업시간을 입력해 주세요',

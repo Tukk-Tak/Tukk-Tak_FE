@@ -18,7 +18,7 @@ const COLUMNS: DataTableColumn<AdminPayment>[] = [
       title: (payment) => payment.memberNickname,
       className: 'text-brand-brown font-bold',
    },
-   { header: '플랜', width: 'w-[15%]', cell: (payment) => payment.plan },
+   { header: '플랜', width: 'w-[15%]', cell: (payment) => payment.plan ?? '-' },
    {
       header: '결제 금액',
       width: 'w-[15%]',
@@ -28,7 +28,7 @@ const COLUMNS: DataTableColumn<AdminPayment>[] = [
    {
       header: '결제 수단',
       width: 'w-[13%]',
-      cell: (payment) => PAYMENT_METHOD_LABEL[payment.method],
+      cell: (payment) => (payment.method ? PAYMENT_METHOD_LABEL[payment.method] : '-'),
    },
    {
       header: '상태',
@@ -43,7 +43,7 @@ export function PaymentTable({ payments }: { payments: AdminPayment[] }) {
       <DataTable
          columns={COLUMNS}
          rows={payments}
-         rowKey={(payment) => payment.id}
+         rowKey={(payment) => payment.orderId}
          align="center"
       />
    );

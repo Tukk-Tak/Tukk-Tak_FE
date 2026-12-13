@@ -14,7 +14,7 @@ export function MemberCardList({ members }: { members: AdminMember[] }) {
                </p>
                <p className="mt-1 text-[13px] break-all text-black/70">{member.email}</p>
                <p className="mt-0.5 text-xs text-black/40">
-                  {AUTH_PROVIDER_LABEL[member.authProvider]} 가입 ·{' '}
+                  {member.authProvider ? AUTH_PROVIDER_LABEL[member.authProvider] : '-'} 가입 ·{' '}
                   {formatJoinedAt(member.joinedAt)}
                </p>
                <dl className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-black/40">

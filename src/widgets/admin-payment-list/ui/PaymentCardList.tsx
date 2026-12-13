@@ -9,7 +9,7 @@ export function PaymentCardList({ payments }: { payments: AdminPayment[] }) {
       <ul className="space-y-3">
          {payments.map((payment) => (
             <li
-               key={payment.id}
+               key={payment.orderId}
                className="border-brand-line rounded-2xl border bg-white px-5 py-4"
             >
                <div className="flex items-center justify-between gap-3">
@@ -22,7 +22,8 @@ export function PaymentCardList({ payments }: { payments: AdminPayment[] }) {
                   {formatWon(payment.amount)}
                </p>
                <p className="mt-1 text-xs text-black/40">
-                  {payment.plan} · {PAYMENT_METHOD_LABEL[payment.method]} ·{' '}
+                  {payment.plan ?? '-'} ·{' '}
+                  {payment.method ? PAYMENT_METHOD_LABEL[payment.method] : '-'} ·{' '}
                   {formatPaidAt(payment.paidAt)}
                </p>
             </li>

@@ -23,6 +23,8 @@ export function PostCard({ post, highlight, onTagClick, actions, thumbnailAction
             id={post.id}
             thumbnailUrl={post.thumbnailUrl}
             className="aspect-4/3 w-full"
+            // 목록은 좁으면 1열, sm부터 2열, lg부터 3열이다.
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
          />
          {thumbnailAction && <div className="absolute top-3 right-3 z-10">{thumbnailAction}</div>}
 

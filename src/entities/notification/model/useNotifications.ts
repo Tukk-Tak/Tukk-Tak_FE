@@ -94,11 +94,12 @@ export function useNotifications() {
 
    useEffect(() => {
       if (request === 0) return;
-      let ignore = false;
+      // 화면을 떠나거나 조건이 바뀌면 진행 중인 요청을 끊는다. (끊긴 요청의 결과와 오류는 쓰지 않는다.)
+      const controller = new AbortController();
 
-      getNotifications()
+      getNotifications(controller.signal)
          .then((received) => {
-            if (ignore) return;
+            if (controller.signal.aborted) return;
             // 응답을 받기 전에 이 화면에서 지운 알림은 빼고, 읽음으로 바꾼 알림은 읽음으로 덮어쓴다.
             const items = received
                .filter((item) => !removedVersionsRef.current.has(versionOf(item)))
@@ -111,7 +112,7 @@ export function useNotifications() {
          })
          .catch((error: unknown) => {
             // 실패해도 마지막으로 받은 목록은 남긴다.
-            if (!ignore) {
+            if (!controller.signal.aborted) {
                setLoaded((prev) => ({
                   request,
                   items: prev?.items ?? null,
@@ -121,7 +122,7 @@ export function useNotifications() {
          });
 
       return () => {
-         ignore = true;
+         controller.abort();
       };
    }, [request]);
 
