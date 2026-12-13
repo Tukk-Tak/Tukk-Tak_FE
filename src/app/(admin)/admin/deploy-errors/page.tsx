@@ -1,5 +1,5 @@
-import { AdminPlaceholder } from '@/widgets/admin-sidebar';
+import { DeploymentErrorList } from '@/widgets/admin-deployment-list';
 
 export default function AdminDeployErrorsPage() {
-   return <AdminPlaceholder title="배포 오류" />;
+   return <DeploymentErrorList />;
 }
