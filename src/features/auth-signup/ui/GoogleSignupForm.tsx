@@ -7,6 +7,7 @@ import {
    type GoogleSignupTicket,
 } from '@/entities/user/model/googleSignupTicket';
 import { useGuestOnly } from '@/entities/user/model/useGuestOnly';
+import { BrandLoading } from '@/shared/ui/BrandLoading';
 import { GOOGLE_AUTH_ERROR } from '../model/googleAuthError';
 import { GoogleSignupContent } from './GoogleSignupContent';
 
@@ -26,9 +27,9 @@ export function GoogleSignupForm() {
 
    if (!ticket) {
       return (
-         <p role="status" className="w-full max-w-135 py-24 mb-8 text-center text-sm text-black/50">
-            구글 계정 정보를 불러오는 중이에요
-         </p>
+         <div className="mb-8 flex w-full max-w-135 justify-center py-10">
+            <BrandLoading label="구글 계정 정보를 불러오는 중이에요" />
+         </div>
       );
    }
 
