@@ -11,10 +11,19 @@ import { useToast } from '@/shared/ui/toastContext';
 interface DeployCompleteModalProps {
    url: string;
    onClose: () => void;
+   // 커뮤니티 글쓰기로 이어 간다. 넘기지 않으면 버튼을 보여 주지 않는다.
+   onShare?: () => void;
+   // 글쓰기로 넘길 사이트 사진을 만드는 중이거나 이동하는 중
+   sharing?: boolean;
 }
 
 // 배포에 성공한 뒤 공개 주소를 알려 주는 모달. 열려 있을 때만 렌더링한다.
-export function DeployCompleteModal({ url, onClose }: DeployCompleteModalProps) {
+export function DeployCompleteModal({
+   url,
+   onClose,
+   onShare,
+   sharing = false,
+}: DeployCompleteModalProps) {
    const titleId = useId();
    const toast = useToast();
    const [copied, setCopied] = useState(false);
@@ -58,13 +67,22 @@ export function DeployCompleteModal({ url, onClose }: DeployCompleteModalProps) 
                   <ExternalLink aria-hidden className="size-4" />
                </a>
             )}
-            {/* TODO: [#43] 커뮤니티 글 작성으로 연결한다. 지금은 모양만 있다. */}
-            <Button variant="outline" size="form" className="mt-2 w-full">
-               커뮤니티에 소개하기
-            </Button>
-            <p className="mt-3 text-xs break-keep text-black/50">
-               커뮤니티에 소개하면 다른 사장님들이 우리 가게를 볼 수 있어요.
-            </p>
+            {onShare && (
+               <>
+                  <Button
+                     variant="outline"
+                     size="form"
+                     className="mt-2 w-full"
+                     disabled={sharing}
+                     onClick={onShare}
+                  >
+                     {sharing ? '사이트 사진을 준비하고 있어요…' : '커뮤니티에 소개하기'}
+                  </Button>
+                  <p className="mt-3 text-xs break-keep text-black/50">
+                     커뮤니티에 소개하면 다른 사장님들이 우리 가게를 볼 수 있어요.
+                  </p>
+               </>
+            )}
          </div>
       </Modal>
    );

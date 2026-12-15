@@ -3,6 +3,7 @@
 import type { SiteContent, SiteStatus } from '@/entities/site';
 import { EditorSiteProvider } from '@/features/editor-site';
 import { EditorLayout } from '@/widgets/editor-layout';
+import { captureSite } from '@/widgets/site-renderer';
 import { EditableSite } from './EditableSite';
 
 interface EditorScreenProps {
@@ -28,6 +29,7 @@ export function EditorScreen({
             siteStatus={siteStatus}
             hasUnpublishedChanges={hasUnpublishedChanges}
             aiDraftId={aiDraftId}
+            captureSite={captureSite}
          >
             <EditableSite />
          </EditorLayout>

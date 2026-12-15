@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { getSiteTitle, type SiteStatus } from '@/entities/site';
+import { getSiteTitle, type SiteContent, type SiteStatus } from '@/entities/site';
 import type { EditorMode } from '@/features/editor-header';
 import { EditorSelectionProvider } from '@/features/editor-selection';
 import { useEditorSite } from '@/features/editor-site';
@@ -15,6 +15,7 @@ interface EditorLayoutProps {
    siteStatus: SiteStatus;
    hasUnpublishedChanges: boolean;
    aiDraftId?: number; // 저장하지 않은 AI 초안으로 시작했을 때. 첫 저장에 함께 보낸다.
+   captureSite?: (content: SiteContent) => Promise<File | null>; // 사이트 렌더러가 있는 위젯의 기능이라 페이지가 끼워 준다.
    children: ReactNode; // 캔버스에 들어갈 사이트 렌더러. widget끼리는 import할 수 없어서 페이지가 끼워 준다.
 }
 
@@ -27,6 +28,7 @@ export function EditorLayout({
    siteStatus,
    hasUnpublishedChanges,
    aiDraftId,
+   captureSite,
    children,
 }: EditorLayoutProps) {
    const [mode, setMode] = useState<EditorMode>('edit');
@@ -69,6 +71,7 @@ export function EditorLayout({
                siteStatus={siteStatus}
                hasUnpublishedChanges={hasUnpublishedChanges}
                aiDraftId={aiDraftId}
+               captureSite={captureSite}
             />
             <div className="flex min-h-0 flex-1">
                <EditorCanvas device={device} onDeviceChange={setDevice} siteName={siteName}>

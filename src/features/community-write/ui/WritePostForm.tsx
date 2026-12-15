@@ -12,6 +12,7 @@ import { TagInput } from '@/shared/ui/TagInput';
 import { Textarea } from '@/shared/ui/Textarea';
 import { useToast } from '@/shared/ui/toastContext';
 import { useWritePost } from '../model/useWritePost';
+import type { WriteDefaults } from '../model/writeDraft';
 import {
    CONTENT_MAX_LENGTH,
    TAG_MAX_COUNT,
@@ -32,11 +33,11 @@ function Counter({ length, max }: { length: number; max: number }) {
 }
 
 // 커뮤니티 글쓰기 폼. 로그인한 사용자만 볼 수 있다.
-export function WritePostForm() {
+export function WritePostForm({ defaults = null }: { defaults?: WriteDefaults | null }) {
    const router = useRouter();
    const toast = useToast();
    const { allowed } = useMemberOnly();
-   const post = useWritePost();
+   const post = useWritePost(defaults);
    const [confirmingCancel, setConfirmingCancel] = useState(false);
 
    // 비로그인 사용자에게는 세션을 확인하는 동안과 로그인으로 이동하는 동안 폼을 보여 주지 않는다.
