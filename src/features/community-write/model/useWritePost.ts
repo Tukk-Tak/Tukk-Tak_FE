@@ -3,6 +3,7 @@ import { toApiError } from '@/shared/lib/apiClient';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 import { createPost } from '../api/createPost';
 import { usePhotoPicker } from './usePhotoPicker';
+import { clearWritePhoto, peekWritePhoto, type WriteDefaults } from './writeDraft';
 
 // id는 서버가 돌려준 새 글의 id이고, 서버가 아직 id를 주지 않으면 null이다.
 type SubmitResult = { ok: true; id: string | null } | { ok: false } | null;
@@ -10,9 +11,10 @@ type SubmitResult = { ok: true; id: string | null } | { ok: false } | null;
 // 글쓰기 폼의 입력 상태와 제출을 맡는다.
 // 제목·사진·내용이 모두 채워져야 등록할 수 있고(태그는 선택), 사진은 글과 함께 한 번에 보낸다.
 // 등록 요청 중에는 입력을 잠그고 보내는 진행률을 알려 준다.
-export function useWritePost() {
-   const [title, setTitle] = useState('');
-   const [content, setContent] = useState('');
+// defaults: 배포 완료 모달에서 넘어왔을 때 미리 채울 제목·본문. 사진도 함께 넘어왔으면 그 사진을 고른 상태로 시작한다.
+export function useWritePost(defaults: WriteDefaults | null = null) {
+   const [title, setTitle] = useState(defaults?.title ?? '');
+   const [content, setContent] = useState(defaults?.content ?? '');
    const [tags, setTags] = useState<string[]>([]);
    const photo = usePhotoPicker();
    const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,16 @@ export function useWritePost() {
 
    const submitting = pending || completed;
    const photoFile = photo.file;
+   const selectPhoto = photo.select;
+
+   // 넘어온 사이트 사진을 고른 사진으로 쓴다. 다른 경로로 열었을 때는 남아 있던 사진을 쓰지 않고 지운다.
+   // 개발 모드에서는 효과가 두 번 돌아도, 마지막에 시작한 것만 반영된다. (usePhotoPicker)
+   const hasDefaults = defaults !== null;
+   useEffect(() => {
+      const staged = hasDefaults ? peekWritePhoto() : null;
+      if (staged) void selectPhoto(staged);
+      else clearWritePhoto();
+   }, [hasDefaults, selectPhoto]);
    // 사진을 고르지 않았거나 올릴 수 없는 사진이면 등록할 수 없다. 새로 고른 사진을 줄이는 중에도 기다린다.
    const canSubmit =
       title.trim().length > 0 &&
@@ -61,6 +73,7 @@ export function useWritePost() {
                { onProgress: setProgress },
             );
             setCompleted(true);
+            clearWritePhoto();
             return { ok: true, id };
          } catch (caught) {
             setError(toApiError(caught).message);

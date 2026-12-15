@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback } from 'react';
-import type { SiteStatus } from '@/entities/site';
+import type { SiteContent, SiteStatus } from '@/entities/site';
 import { useSession } from '@/entities/user/model/useSession';
 import { EditorHeader, type EditorMode } from '@/features/editor-header';
 import { useSaveSite } from '@/features/editor-save';
@@ -16,6 +16,7 @@ interface EditorTopBarProps {
    siteStatus: SiteStatus;
    hasUnpublishedChanges: boolean; // 불러온 시점에 반영 안 된 저장 내용이 있는지
    aiDraftId?: number; // 저장하지 않은 AI 초안으로 시작했을 때. 첫 저장에 함께 보낸다.
+   captureSite?: (content: SiteContent) => Promise<File | null>; // 배포한 사이트의 첫 화면 사진을 만든다.
 }
 
 // 상단 바와 저장·배포 기능. 저장 안 됨 표시와 자동 저장은 편집할 때마다 사이트 내용을 봐야 해서,
@@ -28,6 +29,7 @@ export const EditorTopBar = memo(function EditorTopBar({
    siteStatus,
    hasUnpublishedChanges,
    aiDraftId,
+   captureSite,
 }: EditorTopBarProps) {
    const session = useSession();
    const site = useEditorSite((state) => state.site);
@@ -69,6 +71,7 @@ export const EditorTopBar = memo(function EditorTopBar({
       unsaved,
       saving,
       getSiteContent: () => store.getState().site,
+      captureSite,
    });
 
    const previewFromModal = () => {
@@ -111,7 +114,12 @@ export const EditorTopBar = memo(function EditorTopBar({
             />
          )}
          {deploy.step?.name === 'complete' && (
-            <DeployCompleteModal url={deploy.step.url} onClose={deploy.close} />
+            <DeployCompleteModal
+               url={deploy.step.url}
+               onClose={deploy.close}
+               onShare={deploy.share}
+               sharing={deploy.sharing}
+            />
          )}
       </>
    );

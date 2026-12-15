@@ -11,6 +11,7 @@ import { PostDeleteButton } from '@/features/community-post-delete';
 import { formatDotDate, parseIsoDate } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 import { ButtonLink } from '@/shared/ui/ButtonLink';
+import { LinkifiedText } from '@/shared/ui/LinkifiedText';
 import { PostDetailSkeleton } from './PostDetailSkeleton';
 import { ShareButton } from './ShareButton';
 
@@ -117,9 +118,9 @@ export function PostDetail({ postId }: { postId: string }) {
                         ` · ${formatDotDate(parseIsoDate(detail.post.createdAt)!)}`}
                   </p>
 
-                  {/* 내용은 글자 그대로만 보여 준다. (줄바꿈은 유지하고, 긴 글은 줄바꿈한다. HTML로 해석하지 않는다.) */}
+                  {/* 내용은 글자 그대로만 보여 준다. (줄바꿈은 유지하고, 긴 글은 줄바꿈한다. HTML로 해석하지 않는다.) 단, http(s) 주소는 눌러서 열 수 있다. */}
                   <p className="mt-5 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-black/80">
-                     {detail.post.content}
+                     <LinkifiedText text={detail.post.content} />
                   </p>
 
                   {detail.post.tags.length > 0 && (
