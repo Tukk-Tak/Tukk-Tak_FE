@@ -18,6 +18,6 @@ export function NewSiteEditor({ initialSite }: { initialSite: SiteContent }) {
    const [savedId] = useState(() => /^\/editor\/(\d+)$/.exec(pathname)?.[1]);
 
    if (savedId) return <SavedSiteEditor siteId={Number(savedId)} />;
-   if (!entered) return <EditorLoading />;
+   if (!entered) return <EditorLoading label="에디터를 준비하는 중이에요" />;
    return <EditorScreen siteId={null} initialSite={initialSite} />;
 }
