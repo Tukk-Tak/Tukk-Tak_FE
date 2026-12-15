@@ -1,6 +1,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { HOME_PATH } from '@/shared/config/routes';
+import { holdSessionExit } from './sessionExitHold';
 import { takeRedirectAfterSignOut } from './sessionStore';
 import { useSession } from './useSession';
 
@@ -25,6 +26,12 @@ export function useSessionEnd({ hasUnsaved = false, enabled = true }: UseSession
    if (user && !wasSignedIn) setWasSignedIn(true);
 
    const ended = wasSignedIn && status === 'ready' && !user;
+
+   // 저장하지 않은 내용이 있는 동안은 "나가기 보류 중"으로 등록한다. 헤더의 로그아웃 메뉴가 이동하지 않고 이 화면에 맡기게 하려는 것이다.
+   useEffect(() => {
+      if (!enabled || !hasUnsaved) return;
+      return holdSessionExit();
+   }, [enabled, hasUnsaved]);
 
    useEffect(() => {
       if (!enabled || !ended || hasUnsaved) return;

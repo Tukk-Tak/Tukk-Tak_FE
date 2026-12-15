@@ -26,7 +26,7 @@ export function SessionEndedModal() {
                <LogOut aria-hidden className="size-6" />
             </span>
             <h2 id={titleId} className="mt-6 text-2xl font-bold text-black">
-               로그인 시간이 만료되었어요
+               로그아웃되었어요
             </h2>
             <p className="mt-3 text-sm break-keep whitespace-pre-line text-black/60">
                {
