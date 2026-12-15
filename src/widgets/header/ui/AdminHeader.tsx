@@ -17,7 +17,7 @@ export function AdminHeader() {
    return (
       <header className="border-brand-line z-50 h-(--header-height) shrink-0 border-b bg-white">
          <div className="flex h-full items-center justify-between px-[4%]">
-            <Link href={ADMIN_PATH} className="flex cursor-pointer items-center gap-2">
+            <Link href={ADMIN_PATH} className="flex cursor-pointer items-center gap-1">
                <BrandLogo />
                <span className="font-display text-xl font-extrabold text-black">뚝딱</span>
                <span className="rounded-full bg-black px-2.5 py-1 text-xs leading-none font-bold text-white">

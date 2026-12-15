@@ -48,7 +48,7 @@ export function AiDraftScreen({ draftId }: { draftId: number }) {
    const regenerate = () => router.push(CREATE_WITH_AI_PATH);
    const startBlank = () => router.push(getEditorPathWithTemplate('blank'));
 
-   if (state.status === 'loading') return <EditorLoading />;
+   if (state.status === 'loading') return <EditorLoading label="AI 초안을 불러오는 중이에요" />;
 
    if (state.status === 'error') {
       const code = state.error.status;

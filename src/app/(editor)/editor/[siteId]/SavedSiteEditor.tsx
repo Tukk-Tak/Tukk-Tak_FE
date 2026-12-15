@@ -49,5 +49,5 @@ export function SavedSiteEditor({ siteId }: { siteId: number }) {
       );
    }
 
-   return <EditorLoading />;
+   return <EditorLoading label="사이트를 불러오는 중이에요" />;
 }
