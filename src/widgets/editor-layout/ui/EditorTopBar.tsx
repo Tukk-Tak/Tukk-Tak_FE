@@ -3,6 +3,8 @@
 import { memo, useCallback } from 'react';
 import type { SiteContent, SiteStatus } from '@/entities/site';
 import { useSession } from '@/entities/user/model/useSession';
+import { useSessionEnd } from '@/entities/user/model/useSessionEnd';
+import { SessionEndedModal } from '@/entities/user/ui/SessionEndedModal';
 import { EditorHeader, type EditorMode } from '@/features/editor-header';
 import { useSaveSite } from '@/features/editor-save';
 import { useEditorSite, useEditorSiteStore } from '@/features/editor-site';
@@ -63,6 +65,10 @@ export const EditorTopBar = memo(function EditorTopBar({
       onCreated: handleCreated,
    });
 
+   // 편집하는 중에 로그인이 풀리면(만료·다른 탭의 로그아웃) 저장하지 않은 내용이 있을 때는 이동하지 않고 모달로 묻는다.
+   // 저장할 내용이 없으면 메인으로 보낸다.
+   const { promptOpen: sessionEnded } = useSessionEnd({ hasUnsaved: unsaved });
+
    const deploy = useDeployFlow({
       siteId: savedSiteId,
       siteStatus,
@@ -81,6 +87,7 @@ export const EditorTopBar = memo(function EditorTopBar({
 
    return (
       <>
+         {sessionEnded && <SessionEndedModal />}
          <EditorHeader
             mode={mode}
             onModeChange={onModeChange}

@@ -2,10 +2,12 @@
 
 import { CircleCheck, LogOut, TriangleAlert, User as UserIcon } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { signOut } from '@/entities/user/model/sessionStore';
 import type { User } from '@/entities/user/types';
 import { UserAvatar } from '@/entities/user/ui/UserAvatar';
+import { HOME_PATH } from '@/shared/config/routes';
 import { useDismissibleMenu } from '@/shared/lib/useDismissibleMenu';
 import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 
@@ -18,6 +20,8 @@ const ITEM_CLASS =
 // 프로필을 누르면 열리는 메뉴. 이름과 사업자 인증 상태, 마이페이지, 로그아웃이 있다.
 export function ProfileMenu({ user }: { user: User }) {
    const [open, setOpen] = useState(false);
+   const router = useRouter();
+   const pathname = usePathname();
    const rootRef = useRef<HTMLDivElement>(null);
    const { run, pending } = useSingleFlight();
 
@@ -28,6 +32,9 @@ export function ProfileMenu({ user }: { user: User }) {
       run(async () => {
          await signOut();
          setOpen(false);
+         // 직접 로그아웃하면 어느 화면에서든 메인으로 간다. (로그인한 사용자만 보는 화면은 스스로도 메인으로 보낸다.)
+         // 이미 메인이면 가지 않는다. 같은 주소로 이동하면 스크롤이 맨 위로 되돌아가기 때문이다.
+         if (pathname !== HOME_PATH) router.replace(HOME_PATH);
       });
 
    return (

@@ -7,6 +7,7 @@ import { useAiDraft } from '@/entities/ai-draft';
 import { useRemainingAi } from '@/entities/plan';
 import { getSiteTitle } from '@/entities/site';
 import { useMemberEntry } from '@/entities/user/model/useMemberEntry';
+import { useSessionEnd } from '@/entities/user/model/useSessionEnd';
 import {
    ApplyDraftModal,
    DiscardDraftModal,
@@ -44,6 +45,9 @@ export function AiDraftScreen({ draftId }: { draftId: number }) {
    const [applied, setApplied] = useState(false);
    const [discarding, setDiscarding] = useState(false);
    const [confirmingApply, setConfirmingApply] = useState(false);
+   // 초안을 적용하기 전에는 편집한 내용이 없으므로, 로그인이 풀리면 메인으로 보낸다. (초안은 서버에 남는다.)
+   // 적용해서 에디터가 열린 뒤에는 에디터 상단 바가 저장하지 않은 내용을 보고 처리한다.
+   useSessionEnd({ enabled: !applied });
 
    const regenerate = () => router.push(CREATE_WITH_AI_PATH);
    const startBlank = () => router.push(getEditorPathWithTemplate('blank'));

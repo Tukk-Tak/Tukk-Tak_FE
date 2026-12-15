@@ -124,7 +124,8 @@ export function usePasswordChange() {
          // 응답을 기다리는 사이 다른 탭에서 새로 로그인했다면, 그 새 로그인은 무효화되지 않았으므로 지우지 않는다.
          // (토큰 문자열은 재발급으로 바뀔 수 있으므로 같은 회원의 토큰인지로 비교한다.)
          if (!isSameAccount(getAccessToken(), tokenAtStart)) return;
-         void signOut();
+         // 로그인한 사용자만 보는 화면(마이페이지)은 로그아웃을 보면 메인으로 가려 하므로, 여기서는 로그인으로 가야 한다고 알려 둔다.
+         void signOut({ redirectTo: LOGIN_PATH });
          router.replace(LOGIN_PATH);
       });
    };
