@@ -1,12 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isHttpUrl, type HeroSection } from '@/entities/block';
 import { getSiteTitle, type SiteContent, type SiteStatus } from '@/entities/site';
 import { getWritePostHref, stageWritePhoto } from '@/features/community-write';
 import type { DeployResult } from '@/features/site-deploy';
-import { useSingleFlight } from '@/shared/lib/useSingleFlight';
 import { useToast } from '@/shared/ui/toastContext';
 import { findDeployBlocker } from './findDeployBlocker';
 
@@ -51,7 +50,17 @@ export function useDeployFlow({
    const router = useRouter();
    // 배포가 끝나면 사이트 사진을 미리 만들어 둔다. 모달에서 "커뮤니티에 소개하기"를 누를 때까지 걸리는 시간을 줄인다.
    const captureRef = useRef<Promise<File | null> | null>(null);
-   const { run: runShare, pending: sharing } = useSingleFlight();
+   // 진행 중인 "커뮤니티에 소개하기" 요청 번호. 없으면 null이다. 모달을 닫거나 화면을 떠나면 비워서, 늦게 끝난 요청이 이동하지 못하게 한다.
+   const shareIdRef = useRef<number | null>(null);
+   const lastShareId = useRef(0);
+   const [sharing, setSharing] = useState(false);
+
+   useEffect(
+      () => () => {
+         shareIdRef.current = null;
+      },
+      [],
+   );
    const [published, setPublished] = useState(siteStatus === 'PUBLISHED');
    const [step, setStep] = useState<DeployStep>(null);
    // 공개 사이트에 반영된 저장 내용. 저장 응답에는 반영 여부가 없어서, 이것과 저장 내용을 비교해 안다.
@@ -101,7 +110,11 @@ export function useDeployFlow({
       setStep({ name: published ? 'redeploy' : 'form', siteId });
    };
 
-   const close = () => setStep(null);
+   const close = () => {
+      shareIdRef.current = null;
+      setSharing(false);
+      setStep(null);
+   };
 
    const complete = ({ url }: DeployResult) => {
       setPublished(true);
@@ -112,11 +125,16 @@ export function useDeployFlow({
 
    // 커뮤니티 글쓰기로 이동한다. 사이트 이름·소개·주소는 주소(쿼리)로, 사진은 메모리로 넘긴다.
    // 사진을 만들지 못해도 글쓰기는 열린다. (그때는 사진을 직접 고른다)
+   // 사진을 기다리는 동안 모달을 닫으면(close) 요청이 취소되어, 끝난 뒤에도 글쓰기로 이동하지 않는다.
    const share = () => {
-      if (step?.name !== 'complete') return;
+      if (step?.name !== 'complete' || shareIdRef.current !== null) return;
       const { url } = step;
-      void runShare(async () => {
-         const photo = (await captureRef.current) ?? null;
+      const id = ++lastShareId.current;
+      shareIdRef.current = id;
+      setSharing(true);
+      void (async () => {
+         const photo = (await captureRef.current?.catch(() => null)) ?? null;
+         if (shareIdRef.current !== id) return;
          stageWritePhoto(photo);
          router.push(
             getWritePostHref({
@@ -125,7 +143,7 @@ export function useDeployFlow({
                url,
             }),
          );
-      });
+      })();
    };
 
    const completeRedeploy = ({ url }: DeployResult) => {

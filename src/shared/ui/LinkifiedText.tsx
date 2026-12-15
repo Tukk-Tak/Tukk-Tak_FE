@@ -3,7 +3,34 @@ import type { ReactNode } from 'react';
 // 글자 속 http(s) 주소를 찾는다. 공백·꺾쇠·따옴표 앞까지를 주소로 본다.
 const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
 // 문장 끝에 붙은 문장부호는 주소에 포함하지 않는다. ("https://a.com." → 링크는 "https://a.com")
-const TRAILING_PUNCTUATION = /[.,!?;:)\]}]+$/;
+const TRAILING_PUNCTUATION = /[.,!?;:]$/;
+const CLOSING_BRACKETS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+
+// 주소 끝의 문장부호와, 짝이 없는 닫는 괄호를 뗀다.
+// 주소 안에서 짝이 맞는 괄호는 주소의 일부라 남긴다. (".../Function_(mathematics)" → 그대로,
+// "(https://a.com/x)." → "https://a.com/x")
+function trimUrlEnd(raw: string): string {
+   let end = raw.length;
+   while (end > 0) {
+      const last = raw[end - 1];
+      if (TRAILING_PUNCTUATION.test(last)) {
+         end -= 1;
+         continue;
+      }
+      const open = CLOSING_BRACKETS[last];
+      if (open) {
+         const body = raw.slice(0, end);
+         const opens = body.split(open).length - 1;
+         const closes = body.split(last).length - 1;
+         if (closes > opens) {
+            end -= 1;
+            continue;
+         }
+      }
+      break;
+   }
+   return raw.slice(0, end);
+}
 
 function isLinkable(href: string): boolean {
    try {
@@ -22,7 +49,7 @@ export function LinkifiedText({ text }: { text: string }) {
 
    for (const match of text.matchAll(URL_PATTERN)) {
       const raw = match[0];
-      const href = raw.replace(TRAILING_PUNCTUATION, '');
+      const href = trimUrlEnd(raw);
       const start = match.index;
       if (!isLinkable(href)) continue;
 

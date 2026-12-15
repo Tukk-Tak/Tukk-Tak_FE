@@ -25,9 +25,15 @@ function first(value: string | string[] | undefined): string {
    return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
 }
 
-// 한글 등을 글자 단위로 자른다. (UTF-16 조각으로 자르면 깨질 수 있다)
+// 입력 칸의 글자 수와 maxLength는 UTF-16 단위(이모지는 2칸)라서, 같은 단위로 자른다.
+// 이모지 같은 두 칸짜리 글자는 반으로 쪼개지 않고 통째로 뺀다.
 function clip(text: string, max: number): string {
-   return Array.from(text).slice(0, max).join('');
+   let result = '';
+   for (const char of text) {
+      if (result.length + char.length > max) break;
+      result += char;
+   }
+   return result;
 }
 
 export interface WriteDefaults {
