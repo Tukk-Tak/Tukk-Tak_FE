@@ -22,6 +22,11 @@ ENV NEXT_PUBLIC_API_URL=$API_URL
 ARG GOOGLE_CLIENT_ID
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 
+# 서비스의 공개 주소(예: https://example.com). 사이트맵·robots의 기준 주소다. 공개되어도 되는 값이다.
+# 비어 있으면 사이트맵을 비워 두고 robots는 사이트맵 안내만 뺀다. (틀린 주소를 검색엔진에 알리지 않는다.)
+ARG SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$SITE_URL
+
 # 토스 결제창에 쓰는 클라이언트 키. 공개되어도 되는 값이다. (시크릿 키는 백엔드만 가진다.) 비어 있으면 토스로 결제할 수 없다.
 ARG TOSS_CLIENT_KEY
 ENV NEXT_PUBLIC_TOSS_CLIENT_KEY=$TOSS_CLIENT_KEY
