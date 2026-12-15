@@ -1,3 +1,5 @@
+'use client';
+
 import { createRoot } from 'react-dom/client';
 import { SiteDisplayWidthContext } from '@/entities/block';
 import type { SiteContent } from '@/entities/site';
