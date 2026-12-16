@@ -19,14 +19,14 @@ function toDate(value: unknown): Date | undefined {
    return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-// 사이트맵에 넣을 배포 사이트 목록 GET /deployments/public/sitemap?page=&size= (page는 0부터)
+// 사이트맵에 넣을 배포 사이트 목록 GET /deployments/public/sites?page=&size= (page는 0부터)
 // 로그인 없이 쓰는 서버 쪽 조회라 토큰을 붙이지 않고, 응답을 1시간 동안 재사용해서 사이트맵을 열 때마다 백엔드를 부르지 않는다.
 // 사이트맵이 너무 커지지 않게 최대 maxPages 쪽까지만 가져온다.
 export async function getPublicSiteSlugs(maxPages: number): Promise<PublicSiteEntry[]> {
    const entries: PublicSiteEntry[] = [];
    for (let page = 0; page < maxPages; page += 1) {
       const data = await apiFetch<PublicSiteListData | null>(
-         `/deployments/public/sitemap?page=${page}&size=${PAGE_SIZE}`,
+         `/deployments/public/sites?page=${page}&size=${PAGE_SIZE}`,
          { auth: false, next: { revalidate: 3600 } },
       );
       const content = Array.isArray(data?.content) ? data.content : [];
