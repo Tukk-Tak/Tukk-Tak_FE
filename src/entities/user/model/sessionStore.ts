@@ -24,8 +24,14 @@ const LOADING: SessionState = { status: 'loading', user: null };
 // 사용자 값은 브라우저에서만(세션 확인, 로그인) 채워지므로 서버 렌더링 중에 사용자끼리 값이 섞이지 않는다.
 export const sessionStore = createStore<SessionState>(() => LOADING);
 
+// 로그아웃한 뒤 로그인 화면 대신 보낼 곳. (회원 탈퇴 뒤 메인으로 보내는 경우처럼)
+// 로그인한 사용자만 보는 화면(useMemberOnly)이 로그인 상태가 풀린 것을 보고 이동하므로, 이동할 곳을 거기서 한 번만 꺼내 쓴다.
+let redirectAfterSignOut: string | null = null;
+
 // 상태를 통째로 바꾼다. (두 번째 인자 true: 합치지 않고 교체한다. 그래야 expired처럼 없어진 값이 남지 않는다.)
 function setSession(next: SessionState) {
+   // 로그인 상태가 되면 로그아웃 때 정해 둔 이동 경로(아직 쓰이지 않은 것)는 더 이상 맞지 않으므로 비운다.
+   if (next.user) redirectAfterSignOut = null;
    sessionStore.setState(next, true);
 }
 
@@ -54,6 +60,7 @@ export function consumeExpiredNotice(): boolean {
 let userVersion = 0;
 
 async function refresh() {
+   lastCheckedAt = Date.now();
    const tokenAtStart = getAccessToken();
    const userVersionAtStart = userVersion;
 
@@ -91,6 +98,19 @@ function handleStorage(event: StorageEvent) {
    }
 }
 
+// 탭으로 돌아왔을 때 로그인 상태를 다시 확인한다. 오래 다른 탭에 있는 동안 로그인 시간이 지났어도 돌아온 즉시 알 수 있다.
+// 로그인해 있는 경우에만 확인하고, 탭을 자주 오가도 서버에 요청이 몰리지 않게 일정 시간 안에는 다시 확인하지 않는다.
+// (확인 중 네트워크가 끊겨도 getMe가 로그인을 유지하므로, 잠깐 끊긴 것만으로 로그아웃되지 않는다.)
+const RECHECK_MIN_INTERVAL_MS = 30_000;
+let lastCheckedAt = 0;
+
+function handleVisibilityChange() {
+   if (document.visibilityState !== 'visible') return;
+   if (!sessionStore.getState().user) return;
+   if (Date.now() - lastCheckedAt < RECHECK_MIN_INTERVAL_MS) return;
+   void refresh();
+}
+
 let started = false;
 
 // 세션 확인을 시작한다. 처음 한 번만 실행되므로 여러 곳에서(개발 모드의 이중 실행 포함) 불러도 안전하다.
@@ -99,6 +119,7 @@ export function startSession() {
    if (started) return;
    started = true;
    window.addEventListener('storage', handleStorage);
+   document.addEventListener('visibilitychange', handleVisibilityChange);
    void refresh();
 }
 
@@ -118,10 +139,6 @@ export function updateUser(patch: Partial<User>) {
    userVersion += 1;
    setSession({ status: 'ready', user: next });
 }
-
-// 로그아웃한 뒤 로그인 화면 대신 보낼 곳. (회원 탈퇴 뒤 메인으로 보내는 경우처럼)
-// 로그인한 사용자만 보는 화면(useMemberOnly)이 로그인 상태가 풀린 것을 보고 이동하므로, 이동할 곳을 거기서 한 번만 꺼내 쓴다.
-let redirectAfterSignOut: string | null = null;
 
 export function takeRedirectAfterSignOut(): string | null {
    const path = redirectAfterSignOut;

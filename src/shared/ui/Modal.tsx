@@ -17,6 +17,10 @@ interface ModalProps {
    children: ReactNode;
 }
 
+// 지금 열려 있는 모달들(열린 순서). 모달 위에 모달이 겹쳐 열릴 수 있으므로(예: 확인 모달이 열린 채로 다른 안내 모달이 뜸),
+// 키보드 처리(Esc·Tab 포커스 가두기)는 맨 위 모달만 한다. 아래 모달까지 처리하면 서로 포커스를 빼앗고, Esc로 아래 모달이 닫힌다.
+const openModals: object[] = [];
+
 const FOCUSABLE =
    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -42,10 +46,13 @@ export function Modal({
       if (!dialog) return;
 
       const previouslyFocused = document.activeElement as HTMLElement | null;
+      const self = {};
+      openModals.push(self);
       // 처음에는 모달 자체에 포커스를 둔다. (첫 입력 칸에 바로 키보드가 열리지 않게 한다.)
       dialog.focus();
 
       const handleKeyDown = (event: KeyboardEvent) => {
+         if (openModals[openModals.length - 1] !== self) return;
          if (event.key === 'Escape') {
             event.stopPropagation();
             closeRef.current();
@@ -81,6 +88,7 @@ export function Modal({
       document.addEventListener('keydown', handleKeyDown);
       return () => {
          document.removeEventListener('keydown', handleKeyDown);
+         openModals.splice(openModals.indexOf(self), 1);
          previouslyFocused?.focus?.();
       };
    }, []);

@@ -18,7 +18,7 @@ export function ForbiddenScreen({ standalone = false }: { standalone?: boolean }
    // 이미 로그인한 사용자는 로그인 화면에서 메인으로 돌려보내지므로, 먼저 로그아웃한 뒤 로그인 화면으로 보낸다.
    const switchAccount = () =>
       run(async () => {
-         await signOut();
+         await signOut({ redirectTo: LOGIN_PATH });
          router.replace(LOGIN_PATH);
       });
 

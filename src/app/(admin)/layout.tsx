@@ -1,4 +1,5 @@
 // ⚠️ 이 파일에는 상태 관리나 API 호출 로직을 직접 작성하지 않습니다. 조립만 합니다.
+import { SessionEndRedirect } from '@/entities/user/ui/SessionEndRedirect';
 import { AdminSidebar } from '@/widgets/admin-sidebar';
 import { AdminHeader } from '@/widgets/header';
 import { ScrollArea } from '@/shared/ui/ScrollArea';
@@ -9,6 +10,8 @@ import { ScrollArea } from '@/shared/ui/ScrollArea';
 export default function AdminRouteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
    return (
       <div className="flex h-dvh flex-col">
+         {/* 로그인한 채로 보던 중 로그아웃하거나 로그인이 만료되면 메인으로 보낸다. */}
+         <SessionEndRedirect />
          <AdminHeader />
          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             <AdminSidebar />
