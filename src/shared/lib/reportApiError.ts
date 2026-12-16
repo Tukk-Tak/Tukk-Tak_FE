@@ -32,7 +32,12 @@ function toRoute(path: string): string {
 export function reportApiError(error: ApiError, request: { method: string; path: string }) {
    if (!shouldReportApiError(error)) return;
    // 오타나 공개가 끝난 가게 주소로 들어오는 것은 정상적인 사용이다.
-   if (error.code === ROUTE_NOT_FOUND_CODE && PUBLIC_SITE_PATH.test(request.path)) return;
+   if (
+      error.status === 404 &&
+      error.code === ROUTE_NOT_FOUND_CODE &&
+      PUBLIC_SITE_PATH.test(request.path)
+   )
+      return;
 
    const route = toRoute(request.path);
    const status = error.status === undefined ? 'none' : String(error.status);
