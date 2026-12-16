@@ -70,7 +70,7 @@ export function PaymentHistory({ showPricingLink }: { showPricingLink: boolean }
          <h2 className="text-brand-brown mb-4 text-base font-bold">결제 내역</h2>
          {renderList()}
          <p className="mt-5 text-xs break-keep text-black/40">
-            플랜 만료 후 한 달간 사이트가 유지돼요. 환불은 되지 않고, 연장은 직접 눌러야 해요.
+            플랜 만료 시 즉시 사이트 공개가 중지돼요. 환불은 되지 않고, 연장은 직접 눌러야 해요.
          </p>
       </section>
    );

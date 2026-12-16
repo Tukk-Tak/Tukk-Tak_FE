@@ -29,7 +29,7 @@ export function DeployConsent({ checked, disabled, onChange }: DeployConsentProp
          >
             <li>배포한 뒤에는 주소를 바꿀 수 없어요.</li>
             <li>배포하면 동시에 배포할 수 있는 개수 1개를 사용해요.</li>
-            <li>구독이 만료되면 한 달 뒤까지만 공개돼요. 계속 공개하려면 구독을 연장해 주세요.</li>
+            <li>구독이 만료되면 그 즉시 공개가 종료돼요. 계속 공개하려면 구독을 연장해 주세요.</li>
          </ul>
       </div>
    );
