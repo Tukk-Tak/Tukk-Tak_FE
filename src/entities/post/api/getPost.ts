@@ -2,7 +2,7 @@ import { ApiError, apiFetch } from '@/shared/lib/apiClient';
 import type { PostDetail } from '../types';
 
 // 서버 응답(data) 중 화면이 쓰는 것. 글 id는 숫자로 온다.
-interface PostDetailData {
+export interface PostDetailData {
    id: number | string;
    title: string;
    imageUrl?: string | null;
@@ -16,7 +16,7 @@ interface PostDetailData {
    bookmarked?: boolean;
 }
 
-function toPostDetail(data: PostDetailData | null | undefined): PostDetail {
+export function toPostDetail(data: PostDetailData | null | undefined): PostDetail {
    if (
       !data ||
       typeof data.title !== 'string' ||
