@@ -67,12 +67,19 @@ const FONT_VARIABLES = [notoSansKr, outfit, notoSerifKr, gowunDodum, gaegu, jua,
    .map((font) => font.variable)
    .join(' ');
 
+const SERVICE_DESCRIPTION =
+   '코드 없이, AI의 도움과 몇 번의 클릭만으로 사장님이 우리 가게만의 분위기를 담은 소개 페이지를 직접 만들고 배포할 수 있게 하는 서비스';
+
 export const metadata: Metadata = {
    // 상대 주소(공유 이미지 등)를 완전한 주소로 바꾸는 기준. 공개 주소를 모르면(배포 설정 누락) 쓰지 않는다.
    metadataBase: SITE_URL ? new URL(SITE_URL) : undefined,
    title: '뚝딱',
-   description:
-      '코드 없이, AI의 도움과 몇 번의 클릭만으로 요식업 사장님이 직접 홍보용 가게 홈페이지를 만들고 배포할 수 있게 하는 서비스',
+   description: SERVICE_DESCRIPTION,
+   // 링크를 공유할 때의 미리보기. 이미지는 이 폴더의 opengraph-image.png가 자동으로 붙는다.
+   // 제목과 설명은 일부러 여기서 정하지 않는다. 하위 페이지가 이 객체를 그대로 물려받아서, 여기에 정하면
+   // 모든 페이지의 공유 제목이 '뚝딱'으로 굳는다. 없으면 각 페이지의 title·description이 대신 쓰인다.
+   openGraph: { type: 'website', siteName: '뚝딱', locale: 'ko_KR' },
+   twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({

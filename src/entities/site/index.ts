@@ -7,6 +7,7 @@ export { useSiteList } from './model/useSiteList';
 export { getLocalImageUrls } from './model/siteImages';
 export { toSavePayload } from './model/toSavePayload';
 export { getSiteTitle } from './model/siteTitle';
+export { getSiteShareImage } from './model/siteShareImage';
 export { normalizeSiteContent, type SiteContentRaw } from './model/normalizeSiteContent';
 export { DEFAULT_FONT_ID, SITE_FONTS, siteFontFamily } from './model/fonts';
 export type { SiteFontId } from './model/fonts';

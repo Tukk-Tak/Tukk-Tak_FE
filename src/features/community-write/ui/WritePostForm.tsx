@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useMemberOnly } from '@/entities/user/model/useMemberOnly';
+import { SessionEndedModal } from '@/entities/user/ui/SessionEndedModal';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmModal } from '@/shared/ui/ConfirmModal';
 import { FieldMessage } from '@/shared/ui/FieldMessage';
@@ -36,8 +37,9 @@ function Counter({ length, max }: { length: number; max: number }) {
 export function WritePostForm({ defaults = null }: { defaults?: WriteDefaults | null }) {
    const router = useRouter();
    const toast = useToast();
-   const { allowed } = useMemberOnly();
    const post = useWritePost(defaults);
+   // 쓰던 글이 있는데 로그인이 풀리면 바로 내보내지 않고 모달로 묻는다. (없으면 메인으로 이동)
+   const { allowed, sessionEnded } = useMemberOnly({ hasUnsaved: post.dirty });
    const [confirmingCancel, setConfirmingCancel] = useState(false);
 
    // 비로그인 사용자에게는 세션을 확인하는 동안과 로그인으로 이동하는 동안 폼을 보여 주지 않는다.
@@ -63,6 +65,7 @@ export function WritePostForm({ defaults = null }: { defaults?: WriteDefaults | 
 
    return (
       <>
+         {sessionEnded && <SessionEndedModal />}
          <form
             onSubmit={handleSubmit}
             noValidate
